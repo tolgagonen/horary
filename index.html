@@ -1,1491 +1,169 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Horary AI Router Tool v10</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anın Haritası</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
-  :root{
-    --ink:#11100e; --ink2:#3b3731; --ink3:#776f63; --ink4:#aaa196;
-    --paper:#f6f1e8; --paper2:#eee6d8; --paper3:#ded3c2; --card:#fffdf8;
-    --accent:#9c3f1d; --accent2:#d7793f; --accentSoft:#fff0e6;
-    --green:#2d6a4f; --greenSoft:#e8f5ee; --red:#9b1c1c; --redSoft:#fee6e2;
-    --yellow:#9a6314; --yellowSoft:#fff2cc; --blue:#345b8f; --blueSoft:#e8eef8;
-    --muted:#7f766a; --line:#e0d5c3; --r:14px; --serif: Georgia, 'Times New Roman', serif;
-    --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-  }
-  html{scroll-behavior:smooth}
-  body{font-family:var(--sans); background:var(--paper); color:var(--ink); min-height:100vh; overflow-x:hidden;}
-  body::before{content:""; position:fixed; inset:0; pointer-events:none; z-index:9999; opacity:.45; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E")}
-  .wrap{max-width:820px; margin:0 auto; padding:0 18px 46px;}
-  header{padding:28px 0 20px; border-bottom:1px solid var(--paper3); display:flex; align-items:flex-end; justify-content:space-between; gap:14px;}
-  .brand .logo{font-family:var(--serif); font-size:36px; letter-spacing:-.04em; line-height:1;}
-  .brand .logo em{font-style:italic; color:var(--accent);}
-  .brand .sub{margin-top:4px; font-size:11px; color:var(--ink3); text-transform:uppercase; letter-spacing:.11em; font-weight:500;}
-  .badge{display:inline-flex; align-items:center; gap:7px; background:var(--ink); color:var(--paper); border-radius:99px; padding:7px 12px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap;}
-  .badge::before{content:""; width:6px; height:6px; border-radius:50%; background:var(--accent2);}
-  .hero{padding:26px 0 18px;}
-  .hero h1{font-family:var(--serif); font-weight:400; font-size:clamp(30px, 8vw, 48px); line-height:1.03; letter-spacing:-.045em; margin-bottom:10px;}
-  .hero h1 em{font-style:italic; color:var(--accent);}
-  .hero p{font-size:14px; line-height:1.7; color:var(--ink2); max-width:620px; font-weight:350;}
-  .inputCard,.card,.answer{background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:0 16px 36px rgba(54,43,27,.055);}
-  .inputCard{padding:17px; margin-bottom:16px;}
-  .labelRow{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:7px;}
-  label,.label{font-size:11px; color:var(--ink3); letter-spacing:.08em; text-transform:uppercase; font-weight:700;}
-  .hint{font-size:12px; color:var(--ink4);}
-  textarea,select{width:100%; font-family:var(--sans); font-size:15px; color:var(--ink); background:white; border:1px solid var(--paper3); border-radius:12px; outline:0; transition:border-color .2s, box-shadow .2s;}
-  textarea{min-height:112px; line-height:1.6; padding:14px; resize:vertical;}
-  textarea::placeholder{font-family:var(--serif); font-style:italic; color:var(--ink4); font-size:16px;}
-  select{padding:12px 13px; margin-top:7px; appearance:auto; cursor:pointer;}
-  textarea:focus,select:focus{border-color:var(--ink3); box-shadow:0 0 0 3px rgba(17,16,14,.06)}
-  .controls{display:flex; gap:9px; flex-wrap:wrap; margin-top:13px;}
-  button{font-family:var(--sans); border:0; cursor:pointer; border-radius:12px; transition:transform .18s, background .18s, opacity .18s, border-color .18s;}
-  button:hover{transform:translateY(-1px)} button:active{transform:translateY(0)} button:disabled{opacity:.48; cursor:not-allowed; transform:none}
-  .primary{flex:1 1 210px; background:var(--ink); color:var(--paper); padding:13px 16px; font-size:14px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:8px;}
-  .small{background:transparent; color:var(--ink3); border:1px solid var(--paper3); padding:12px 14px; font-size:13px; font-weight:600;}
-  .small:hover{border-color:var(--ink3); color:var(--ink)}
-  .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.34);border-top-color:var(--paper);border-radius:50%;display:none;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.loading .spin{display:inline-block}.loading{opacity:.82}
-  .microInfo{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:13px 0 0;}
-  .mini{background:var(--paper); border:1px solid var(--paper3); border-radius:12px; padding:10px;}
-  .mini .k{font-size:10px; color:var(--ink4); text-transform:uppercase; letter-spacing:.07em; margin-bottom:4px; font-weight:700}.mini .v{font-size:13px; color:var(--ink2); font-weight:650; word-break:break-word;}
-  #status{font-size:12px; line-height:1.55; color:var(--ink3); margin-top:10px;}
-  .notice{background:var(--accentSoft); color:#6d2c12; border:1px solid #efc2a7; border-radius:12px; padding:11px 12px; font-size:12px; line-height:1.55; margin-top:12px;}
-  .ok{background:var(--greenSoft); color:var(--green); border:1px solid #b9ddc8; border-radius:12px; padding:11px 12px; font-size:12px; line-height:1.55; margin-top:12px}.error{background:var(--redSoft); color:var(--red); border:1px solid #f0b9b2; border-radius:12px; padding:11px 12px; font-size:12px; line-height:1.55; margin-top:12px}
-  .hidden{display:none!important}
-  .answer{padding:22px; margin:18px 0 14px; background:var(--ink); color:var(--paper); position:relative; overflow:hidden;}
-  .answer::before{content:""; position:absolute; width:170px; height:170px; border-radius:50%; border:1px solid rgba(255,255,255,.06); right:-44px; top:-50px}.answer::after{content:""; position:absolute; width:86px; height:86px; border-radius:50%; border:1px solid rgba(255,255,255,.055); right:26px; top:28px}.answer.badish{background:#2a1714}
-  .answerTop{display:flex; align-items:flex-start; justify-content:space-between; gap:18px; position:relative; z-index:1;}
-  .tiny{font-size:12px; line-height:1.55; color:var(--ink3)}.answer .tiny{color:rgba(246,241,232,.58)}
-  h2{font-family:var(--serif); font-size:34px; font-weight:400; letter-spacing:-.035em; line-height:1.06; margin-top:5px;}
-  .scoreRing{width:84px; height:84px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:conic-gradient(var(--green) 0deg,var(--green) 0deg,rgba(255,255,255,.10) 0deg); border:1px solid rgba(255,255,255,.13); color:white; font-size:18px; font-weight:800; flex:0 0 auto;}
-  .pill{display:inline-flex; align-items:center; border-radius:99px; padding:6px 9px; margin:4px 4px 0 0; font-size:11px; font-weight:700; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10); color:inherit;}
-  .section{margin-top:16px}.section h3{font-family:var(--serif); font-weight:400; font-size:21px; letter-spacing:-.02em; margin:0 0 8px}.section p{font-size:14px; line-height:1.75; color:var(--ink2); font-weight:350; margin:0 0 10px}.answer .section p{color:rgba(246,241,232,.72)}
-  .card{padding:16px; margin-top:14px;}.cardTitle{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}.cardTitle b{font-family:var(--serif); font-size:21px; font-weight:400;}.muted{color:var(--ink3)}
-  .kpiStrip{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0 4px;}.kpi{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px}.kpi .v{font-family:var(--serif); font-size:23px; line-height:1; letter-spacing:-.03em; color:var(--ink)}.kpi .t{font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink4); margin-top:6px; font-weight:700}
-  #report{padding:20px;}#report h3{font-family:var(--serif); font-size:22px; font-weight:400; letter-spacing:-.02em; margin:4px 0 9px}#report p,#report li{font-size:14px; line-height:1.8; color:var(--ink2); font-weight:350}#report ul{padding-left:18px; margin:8px 0 12px}#report b{color:var(--ink)}
-  details.tech{margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:var(--r); overflow:hidden;}details.tech>summary{list-style:none; cursor:pointer; padding:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; font-family:var(--serif); font-size:22px; letter-spacing:-.02em;}details.tech>summary::-webkit-details-marker{display:none}details.tech>summary span{font-family:var(--sans); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink4);}
-  .mainGrid{display:grid; grid-template-columns:1fr; gap:12px; padding:0 16px 16px}.chartBox canvas{width:100%; height:auto; display:block; background:var(--paper); border:1px solid var(--paper3); border-radius:14px;}.tableWrap{overflow:auto; max-width:100%; -webkit-overflow-scrolling:touch;}
-  table{width:100%; border-collapse:separate; border-spacing:0 7px; min-width:560px}th{text-align:left; font-size:10px; color:var(--ink4); text-transform:uppercase; letter-spacing:.07em; padding:0 8px; white-space:nowrap}td{background:var(--paper); border-top:1px solid var(--paper3); border-bottom:1px solid var(--paper3); padding:8px; font-size:12px; color:var(--ink2); vertical-align:top}td:first-child{border-left:1px solid var(--paper3); border-radius:10px 0 0 10px; font-weight:750; color:var(--ink)}td:last-child{border-right:1px solid var(--paper3); border-radius:0 10px 10px 0}
-  .good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}.info{color:var(--blue)}
-  .log{max-height:120px; overflow:auto; background:var(--paper); border:1px solid var(--paper3); border-radius:12px; padding:10px; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:11px; color:var(--ink3); white-space:pre-wrap; margin-top:10px}
-  .copyBox{position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:var(--paper); border-radius:99px; padding:10px 16px; font-size:13px; opacity:0; pointer-events:none; transition:.25s; z-index:10000}.copyBox.show{opacity:1; transform:translateX(-50%) translateY(0)}
-  footer{max-width:820px; margin:18px auto 0; padding:18px 18px 26px; border-top:1px solid var(--paper3); display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; color:var(--ink4); font-size:12px}.footerBrand{font-family:var(--serif); color:var(--ink3)}.footerBrand em{color:var(--accent); font-style:italic}
-  @media(max-width:720px){
-    .wrap{padding:0 14px 34px} header{padding-top:22px}.brand .logo{font-size:32px}.hero{padding:22px 0 14px}.hero p{font-size:13.5px}.inputCard{padding:14px}.controls{display:grid;grid-template-columns:1fr 1fr}.primary{grid-column:1 / -1; width:100%;}.microInfo{grid-template-columns:1fr 1fr}.kpiStrip{grid-template-columns:1fr 1fr}.answer{padding:18px}.answerTop{align-items:center}.scoreRing{width:74px;height:74px;font-size:16px}h2{font-size:28px}.section p,#report p,#report li{font-size:13.5px}.mainGrid{padding:0 12px 12px}details.tech>summary{font-size:20px;padding:14px} table{min-width:520px}.card{padding:14px}
-  }
-  @media(max-width:420px){.controls{grid-template-columns:1fr}.small{width:100%}.microInfo{grid-template-columns:1fr}.kpiStrip{grid-template-columns:1fr 1fr}.answerTop{gap:10px}.scoreRing{width:68px;height:68px;font-size:14px}textarea{min-height:104px}.hero h1{font-size:33px}}
-
-  .followCard{padding:16px; margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:0 16px 36px rgba(54,43,27,.055)}
-  .followIntro{font-size:13px; line-height:1.7; color:var(--ink3); margin:-2px 0 10px; font-weight:350;}
-  #followupInput{min-height:86px; font-size:14px;}
-  .followActions{display:flex; gap:9px; flex-wrap:wrap; margin-top:10px;}
-  .followBtn{background:var(--accent); color:white; padding:11px 15px; font-size:13px; font-weight:800; border-radius:12px; flex:1 1 210px;}
-  .followBtn:hover{background:#7e3217;}
-  .ghostBtn{background:transparent; color:var(--ink3); border:1px solid var(--paper3); padding:10px 13px; font-size:13px; font-weight:700; border-radius:12px;}
-  .followThread{margin-top:13px; display:flex; flex-direction:column; gap:10px;}
-  .qa{border:1px solid var(--paper3); border-radius:13px; overflow:hidden; background:var(--paper);}
-  .qaQ{padding:11px 12px; border-bottom:1px solid var(--paper3); font-size:13px; line-height:1.55; color:var(--ink); font-weight:750; background:rgba(255,255,255,.45)}
-  .qaA{padding:13px 12px; font-size:13.5px; line-height:1.8; color:var(--ink2); font-weight:350; white-space:normal;}
-  .qaA h4{font-family:var(--serif); font-size:20px; font-weight:400; margin:2px 0 7px; letter-spacing:-.02em; color:var(--ink)}
-  .qaA p{margin:0 0 10px}.qaA ul{padding-left:18px; margin:6px 0 10px}.qaA li{margin:4px 0}
-  .brutalBox{background:var(--ink); color:var(--paper); border-radius:14px; padding:15px; margin:10px 0;}
-  .brutalBox p{color:rgba(246,241,232,.78)!important;}
-  .percentGrid{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:10px 0 14px;}
-  .percentItem{background:var(--paper); border:1px solid var(--paper3); border-radius:12px; padding:10px;}
-  .percentItem .num{font-family:var(--serif); font-size:26px; line-height:1; color:var(--ink); letter-spacing:-.03em}.percentItem .txt{font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink4); margin-top:6px; font-weight:800;}
-  .signalList{display:grid; gap:8px; margin:10px 0 14px;}.signalLine{background:var(--paper); border:1px solid var(--paper3); border-radius:12px; padding:10px 11px; font-size:13px; line-height:1.65; color:var(--ink2); font-weight:350}.signalLine b{color:var(--ink)}
-  .aiPromptBox{background:var(--paper); border:1px dashed var(--paper3); border-radius:12px; padding:11px; font-size:12px; line-height:1.55; color:var(--ink3); margin-top:10px;}
-
-  .aiCard{padding:16px; margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:0 16px 36px rgba(54,43,27,.055)}
-  .aiIntro{font-size:13px; line-height:1.7; color:var(--ink3); margin:-2px 0 12px; font-weight:350;}
-  .aiControls{display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin-top:10px;}
-  .aiBtn{background:var(--ink); color:var(--paper); padding:11px 15px; font-size:13px; font-weight:800; border-radius:12px; flex:1 1 230px;}
-  .aiBtn:hover{background:var(--ink2);}
-  .aiFollowBtn{background:var(--accent); color:#fff; padding:11px 15px; font-size:13px; font-weight:800; border-radius:12px; flex:1 1 210px;}
-  .aiFollowBtn:hover{background:#7e3217;}
-  .modelSelect{flex:1 1 210px; margin:0; padding:10px 11px; font-size:13px; background:#fff;}
-  .endpointInput{width:100%; margin-top:8px; padding:10px 11px; font-size:13px; background:#fff; border:1px solid var(--paper3); border-radius:12px; color:var(--ink); outline:0;}
-  .endpointInput:focus{border-color:var(--ink3); box-shadow:0 0 0 3px rgba(17,16,14,.06)}
-  .aiStatus{margin-top:10px; font-size:12px; line-height:1.6; color:var(--ink3);}
-  .aiOutput{margin-top:12px; padding:15px; background:var(--paper); border:1px solid var(--paper3); border-radius:12px; font-size:14px; line-height:1.75; color:var(--ink2); white-space:pre-wrap; display:none;}
-  .aiOutput.show{display:block;}
-  .privacyNote{font-size:11.5px; color:var(--ink4); line-height:1.55; margin-top:9px;}
-
-  .selectGrid{display:grid; grid-template-columns:minmax(0,9fr) minmax(150px,3fr); gap:10px; align-items:end; margin-top:13px;}
-  .selectBlock .labelRow{margin-top:0}
-  .toneBox{display:grid; grid-template-columns:1fr; gap:6px; margin-top:7px; background:white; border:1px solid var(--paper3); border-radius:12px; padding:5px;}
-  .toneBox label.optLabel{background:linear-gradient(180deg,#fff9fd,#fff3fb); color:#8a5570;}
-  .toneBox input#toneOptimist:checked + label{background:linear-gradient(135deg,#ffb7da,#b7f1e7 55%,#c5cbff); color:#55314a; box-shadow:0 10px 24px rgba(204,112,165,.28);}
-  .toneBox input{position:absolute; opacity:0; pointer-events:none;}
-  .toneBox label{display:flex; align-items:center; justify-content:center; min-height:31px; border-radius:9px; font-size:12px; font-weight:800; letter-spacing:.02em; text-transform:none; color:var(--ink3); cursor:pointer; transition:background .18s,color .18s,box-shadow .18s;}
-  .toneBox input:checked + label{background:var(--ink); color:var(--paper); box-shadow:0 8px 18px rgba(17,16,14,.12);}
-  .aiLoader{margin:12px 0 0; background:linear-gradient(180deg,#fffdf8,#f9f4eb); border:1px solid var(--line); border-radius:14px; padding:14px; overflow:hidden; position:relative; transition:background .25s,border-color .25s,box-shadow .25s;}
-  body[data-tone="optimist"] .aiLoader{background:linear-gradient(180deg,#fff9fd,#fff6fb 38%,#f5fff9); border-color:#efd7ea; box-shadow:0 16px 32px rgba(217,147,190,.10);}
-  body[data-tone="optimist"] .pulseDot{background:#ff88c2; box-shadow:0 0 0 0 rgba(255,136,194,.34);}
-  body[data-tone="optimist"] .loadFill{background:linear-gradient(90deg,#ff9fc9,#7fdac0,#b6b8ff,#ff9fc9); background-size:240% 100%;}
-  body[data-tone="optimist"] #tonePill{background:linear-gradient(135deg,#fff4fb,#f0fff9); border-color:#ead3e8; color:#865d73;}
-  body[data-tone="optimist"] .toneBox{border-color:#ead5e6; box-shadow:0 8px 20px rgba(214,145,183,.08);} 
-  body[data-tone="optimist"] .toneBox label{color:#8a6076;}
-  .aiLoaderTop{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
-  .pulseDot{width:10px;height:10px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 0 rgba(52,91,143,.42);animation:pulseDot 1.4s ease-out infinite; flex:0 0 auto;}
-  @keyframes pulseDot{70%{box-shadow:0 0 0 10px rgba(52,91,143,0)}100%{box-shadow:0 0 0 0 rgba(52,91,143,0)}}
-  .aiLoaderTitle{font-family:var(--serif); font-size:20px; letter-spacing:-.02em; color:var(--ink);}
-  .aiLoaderText{font-size:12.5px; color:var(--ink3); line-height:1.55; margin-top:2px;}
-  .loadTrack{height:5px; background:var(--paper2); border-radius:99px; overflow:hidden; border:1px solid var(--paper3);}
-  .loadFill{height:100%; width:45%; border-radius:99px; background:linear-gradient(90deg,var(--green),#65b891,var(--blue),var(--green)); background-size:240% 100%; animation:loadSweep 1.25s ease-in-out infinite;}
-  @keyframes loadSweep{0%{transform:translateX(-110%); background-position:0 0}100%{transform:translateX(260%); background-position:100% 0}}
-  .aiLoaderMeta{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:9px; font-size:11px; color:var(--ink4);}
-  .aiLoaderMeta b{color:var(--ink3); font-weight:800;}
-  .followLoader{margin-top:12px; margin-bottom:2px;}
-  .followLoader .aiLoaderTitle{font-size:18px;}
-  .followLoader .aiLoaderText{font-size:12.3px;}
-
-
-  @media(max-width:520px){.selectGrid{grid-template-columns:1fr}.toneBox{grid-template-columns:repeat(3,1fr)}.percentGrid{grid-template-columns:1fr}.followActions,.aiControls{display:grid; grid-template-columns:1fr}.followBtn,.ghostBtn,.aiBtn,.aiFollowBtn,.modelSelect{width:100%}}
-
+:root{--bg:#1c1a3a;--panel:#26234b;--ink:#f3eefc;--soft:#b5add6;--gold:#e9bd6a;--rose:#e79ab0;--line:#45407a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#3b3372,var(--bg) 60%) fixed;color:var(--ink);font:17px/1.65 'Nunito Sans',system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:32px 18px 80px}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.25}
+h1{font-size:2.3rem;margin:0;text-align:center}
+header p{color:var(--soft);text-align:center;margin:8px 0 26px}
+textarea,input{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;color-scheme:dark}
+textarea{min-height:110px;resize:vertical}
+button{font:700 1rem 'Nunito Sans',sans-serif;background:var(--gold);color:#2a1d05;border:0;border-radius:99px;padding:13px 26px;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+#ask{display:block;width:100%;margin-top:14px}
+details{margin-top:12px;color:var(--soft)}summary{cursor:pointer}
+details input{margin-top:8px}
+#status{text-align:center;color:var(--rose);min-height:1.6em}
+svg{width:100%;max-width:460px;display:block;margin:10px auto}
+.answer h2,.answer h3{color:var(--gold);margin:1.4em 0 .3em;font-size:1.25rem}
+.q{margin:30px 0 0;padding:10px 16px;background:var(--panel);border-radius:16px 16px 4px 16px}
+#more{display:none;margin-top:28px}#more button{margin-top:10px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="brand">
-      <div class="logo">Hora<em>ry</em></div>
-      <div class="sub">Horary + Free AI Router v15</div>
-    </div>
-    <div class="badge" id="clock">—</div>
-  </header>
-
-  <section class="hero">
-    <h1>Soruyu yaz,<br><em>an haritasını</em> oku.</h1>
-    <p>Haritayı tarayıcıda hesaplar, sonra kendi ücretsiz model-router sunucuna gönderip seçtiğin tona göre uzun, net ve detaylı AI yorumu üretir. Saat ve konum otomatik alınır; manuel konum yok.</p>
-  </section>
-
-  <section class="inputCard">
-    <div class="labelRow"><label for="question">Soru</label><span class="hint">Konum + saat otomatik</span></div>
-    <textarea id="question" placeholder="Örnek: TSKB alınır mı? / Bu iş olacak mı? / Beni arayacak mı?"></textarea>
-
-    <div class="selectGrid">
-      <div class="selectBlock">
-        <div class="labelRow"><label for="category">Kategori</label><span class="hint">Zorunlu seçim</span></div>
-        <select id="category">
-          <option value="general">Genel soru</option>
-          <option value="investment" selected>Yatırım / Para</option>
-          <option value="career">İş / Kariyer</option>
-          <option value="relationship">İlişki / Karşı taraf</option>
-          <option value="property">Ev / Taşınma / Mülk</option>
-          <option value="lost">Kayıp eşya</option>
-          <option value="legal">Hukuk / Resmi iş</option>
-          <option value="health">Sağlık</option>
-          <option value="education">Eğitim / Sınav</option>
-          <option value="travel">Yolculuk / Seyahat</option>
-        </select>
-      </div>
-      <div class="selectBlock">
-        <div class="labelRow"><label>Ton</label><span class="hint">varsayılan</span></div>
-        <div class="toneBox" role="radiogroup" aria-label="Yorum tonu">
-          <input type="radio" id="toneBrutal" name="tone" value="brutal" checked><label for="toneBrutal">Agresif</label>
-          <input type="radio" id="toneNormal" name="tone" value="normal"><label for="toneNormal">Normal</label>
-          <input type="radio" id="toneOptimist" name="tone" value="optimist"><label for="toneOptimist" class="optLabel">Optimist</label>
-        </div>
-      </div>
-    </div>
-
-    <div class="controls">
-      <button id="analyzeBtn" class="primary"><span class="spin"></span>Horary Analiz Et</button>
-      <button class="small" id="copyReport" disabled>Raporu Kopyala</button>
-      <button class="small" id="clearBtn">Temizle</button>
-    </div>
-    <div id="status">Hazır. Analiz için konum izni istenir.</div>
-    <div class="microInfo">
-      <div class="mini"><div class="k">Saat</div><div class="v">Cihazdan otomatik</div></div>
-      <div class="mini"><div class="k">Konum</div><div class="v">Tarayıcı izniyle</div></div>
-    </div>
-  </section>
-
-  <div class="kpiStrip">
-    <div class="kpi"><div class="v" id="kTime">-</div><div class="t">Soru saati</div></div>
-    <div class="kpi"><div class="v" id="kLoc">-</div><div class="t">Konum</div></div>
-    <div class="kpi"><div class="v" id="kAsc">-</div><div class="t">ASC</div></div>
-    <div class="kpi"><div class="v" id="kMoon">-</div><div class="t">Ay</div></div>
-  </div>
-
-  <section id="answerCard" class="answer hidden">
-    <div class="answerTop">
-      <div>
-        <div class="tiny">Horary cevabı</div>
-        <h2 id="verdict">-</h2>
-        <div id="answerPills" style="margin-top:8px"></div>
-      </div>
-      <div class="scoreRing" id="scoreRing">-</div>
-    </div>
-    <div id="shortAnswer" class="section" style="margin-top:14px"></div>
-  </section>
-
-  <section id="report" class="card hidden"></section>
-
-  <section id="aiCard" class="aiCard hidden">
-    <div class="cardTitle">
-      <b>AI Horary yorumu</b>
-      <span class="pill" id="tonePill">Horary agent · agresif mod</span>
-    </div>
-    <p class="aiIntro">Ana yorum burada üretilecek. Tool haritayı ve teknik sinyalleri hesaplar; AI ise soruyu anlayıp bu verileri seçtiğin tona göre uzun, net ve yorumlu bir cevaba çevirir. Kategori cevap kalıbı değildir; sadece haritada hangi göstergelerin ağır basacağını belirler.</p>
-    <div class="aiControls" style="display:none">
-      <select id="aiProvider" class="modelSelect" aria-label="AI sağlayıcı">
-        <option value="auto" selected>Auto Router — çalışan ilk free model</option>
-        <option value="gemini">Gemini free key</option>
-        <option value="groq">Groq free key</option>
-        <option value="openrouter">OpenRouter free models</option>
-        <option value="workersai">Cloudflare Workers AI</option>
-      </select>
-      <button id="aiBtn" class="aiBtn">AI Yorumu Üret</button>
-    </div>
-    <input id="aiEndpoint" class="endpointInput" style="display:none" placeholder="Worker URL: https://horary-slave.akiftolgonen.workers.dev/analyze" />
-    <div id="aiStatus" class="aiStatus">AI router bağlı. Analizden sonra otomatik cevap üretilecek.</div>
-    <div id="aiLoader" class="aiLoader hidden">
-      <div class="aiLoaderTop"><div class="pulseDot"></div><div><div class="aiLoaderTitle">AI sizin için cevaplıyor</div><div id="aiLoaderText" class="aiLoaderText">Horary haritası ve teknik sinyaller hazırlanıyor...</div></div></div>
-      <div class="loadTrack"><div class="loadFill"></div></div>
-      <div class="aiLoaderMeta"><span id="aiLoaderAttempt">1. deneme hazırlanıyor</span><b>Detaylı yorum modu</b></div>
-    </div>
-    <div id="aiOutput" class="aiOutput"></div>
-    <p class="privacyNote">Not: AI yorumu için soru ve horary sinyalleri senin Cloudflare Worker’ına gider. API key HTML içinde görünmez; Worker secret olarak saklanır. AI çalışmazsa teknik fallback saklı kalır.</p>
-  </section>
-
-  <section id="followCard" class="followCard hidden">
-    <div class="cardTitle">
-      <b>Devam sorusu</b>
-      <span class="pill">Aynı haritadan ilerler</span>
-    </div>
-    <p class="followIntro">İlk horary haritası açıldıktan sonra burada devam sorusu sor. Yeni saat/konum alınmaz; aynı soru anının haritası üzerinden daha spesifik cevap verir. Örnek: “O geri döner mi?”, “Bu yıl sonuna kadar olur mu?”, “Ben yazmalı mıyım?”, “Şimdi almak mı beklemek mi?”</p>
-    <textarea id="followupInput" placeholder="Devam sorunu yaz..."></textarea>
-    <div class="followActions">
-      <button id="followupBtn" class="followBtn">Cevapla</button>
-      <button id="clearFollowups" class="ghostBtn">Devamı Temizle</button>
-    </div>
-    <div id="followLoader" class="aiLoader followLoader hidden">
-      <div class="aiLoaderTop">
-        <div class="pulseDot"></div>
-        <div>
-          <div class="aiLoaderTitle">Devam cevabı hazırlanıyor</div>
-          <div id="followLoaderText" class="aiLoaderText">Aynı horary haritası üzerinden devam sorusu okunuyor...</div>
-        </div>
-      </div>
-      <div class="loadTrack"><div class="loadFill"></div></div>
-      <div class="aiLoaderMeta"><span id="followLoaderAttempt">1. deneme hazırlanıyor</span><b id="followLoaderMode">Aynı harita · AI yorum</b></div>
-    </div>
-    <div id="followupThread" class="followThread"></div>
-  </section>
-
-
-  <details class="tech hidden" id="mainResult">
-    <summary>Teknik harita <span>Gezegenler, açılar, chart</span></summary>
-    <div class="mainGrid">
-      <section class="chartBox">
-        <div class="cardTitle">
-          <b>Horary haritası</b>
-          <span class="pill" id="chartMeta">-</span>
-        </div>
-        <canvas id="chart" width="720" height="720"></canvas>
-      </section>
-      <section>
-        <div class="cardTitle">
-          <b>Gezegen tablosu</b>
-          <span class="pill" id="houseSystem">Whole Sign</span>
-        </div>
-        <div class="tableWrap"><table id="planetTable"></table></div>
-        <div class="section">
-          <h3>Açı tablosu</h3>
-          <div class="tableWrap"><table id="aspectTable"></table></div>
-        </div>
-      </section>
-      <section>
-        <div class="label">Canlı log</div>
-        <div class="log" id="log"></div>
-      </section>
-    </div>
-  </details>
-</div>
-<footer>
-  <div>Horary AI agent · Cloudflare router · Mobil uyumlu</div>
-  <div class="footerBrand">Hora<em>ry</em></div>
-</footer>
-<div class="copyBox" id="copyBox">Rapor kopyalandı.</div>
-
+<main>
+<header><h1>Anın Haritası</h1><p>Aklındaki soruyu yaz. Gökyüzünün şu anki haline birlikte bakalım.</p></header>
+<textarea id="q" aria-label="Sorun" placeholder="Bu iş olacak mı? Beni arayacak mı? Anahtarım nerede?"></textarea>
+<details><summary>Yer, saat ve şifre</summary>
+<input id="city" placeholder="Şehir (boş bırakırsan konumun kullanılır)">
+<input id="time" type="datetime-local" aria-label="Soru zamanı (boşsa şu an)">
+<input id="pass" type="password" placeholder="Uygulama şifresi (varsa)">
+</details>
+<button id="ask">Sorumu sor</button>
+<p id="status" role="status"></p>
+<div id="wheel"></div>
+<div id="log"></div>
+<div id="more"><textarea id="fq" aria-label="Devam sorusu" placeholder="Aynı harita üzerinden devam sorusu sor"></textarea><button id="follow">Devam et</button></div>
+</main>
 <script>
-(() => {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const DEFAULT_AI_ENDPOINT = 'https://horary-slave.akiftolgagonen.workers.dev/analyze';
-  const DEG = Math.PI / 180, RAD = 180 / Math.PI;
-  const SIGNS = ['Koç','Boğa','İkizler','Yengeç','Aslan','Başak','Terazi','Akrep','Yay','Oğlak','Kova','Balık'];
-  const SIGN_GLYPHS = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
-  const PLANETS = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn'];
-  const PNAME = {Sun:'Güneş',Moon:'Ay',Mercury:'Merkür',Venus:'Venüs',Mars:'Mars',Jupiter:'Jüpiter',Saturn:'Satürn'};
-  const PGLYPH = {Sun:'☉',Moon:'☽',Mercury:'☿',Venus:'♀',Mars:'♂',Jupiter:'♃',Saturn:'♄'};
-  const RULERS = ['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
-  const EXALT = {Sun:0, Moon:1, Mercury:5, Venus:11, Mars:9, Jupiter:3, Saturn:6};
-  const ASPECTS = [
-    {name:'Kavuşum', angle:0, type:'mixed', glyph:'☌'},
-    {name:'Sekstil', angle:60, type:'good', glyph:'⚹'},
-    {name:'Kare', angle:90, type:'bad', glyph:'□'},
-    {name:'Üçgen', angle:120, type:'good', glyph:'△'},
-    {name:'Karşıt', angle:180, type:'bad', glyph:'☍'}
-  ];
-  const CATEGORIES = {
-    general:{name:'Genel soru', targetHouse:10, targetLabel:'sonuç / dış dünyadaki karşılık', secondary:[4,7], explain:'Genel sorularda 1. ev soru sahibini, 10. ev görünür sonucu ve olayın dış dünyada gerçekleşme gücünü gösterir.'},
-    investment:{name:'Yatırım / Para', targetHouse:5, targetLabel:'spekülatif yatırım / riskli kazanç', secondary:[2,8,10,11], explain:'Yatırım sorularında 1. ev seni, 2. ev paranı, 5. ev spekülatif yatırım ve riskli kazancı, 8. ev kayıp/karşı taraf riskini, 11. ev beklenen kazancı gösterir.'},
-    career:{name:'İş / Kariyer', targetHouse:10, targetLabel:'iş / kariyer hedefi', secondary:[6,11], explain:'İş sorularında 1. ev seni, 10. ev kariyer hedefini, 6. ev günlük çalışma şartlarını, 11. ev destek ve çevreyi gösterir.'},
-    relationship:{name:'İlişki / Karşı taraf', targetHouse:7, targetLabel:'karşı taraf', secondary:[5,11], explain:'İlişki sorularında 1. ev seni, 7. ev karşı tarafı, Ay olayın akışını, 5. ev romantik isteği gösterir.'},
-    property:{name:'Ev / Taşınma / Mülk', targetHouse:4, targetLabel:'ev / mülk / yerleşim', secondary:[7,10], explain:'Mülk sorularında 4. ev ev ve taşınmazı, 7. ev satıcı/kiraya veren tarafı, 10. ev sürecin sonucunu gösterir.'},
-    lost:{name:'Kayıp eşya', targetHouse:2, targetLabel:'kayıp eşya / kişisel mal', secondary:[4,7], explain:'Kayıp eşya sorularında 2. ev kayıp eşyayı, 4. ev bulunacağı yeri ve son durumu, Ay ise hareketi gösterir.'},
-    legal:{name:'Hukuk / Resmi iş', targetHouse:9, targetLabel:'hukuk / resmi süreç', secondary:[7,10], explain:'Hukuk sorularında 9. ev hukuk ve mahkemeyi, 10. ev otorite/kararı, 7. ev karşı tarafı gösterir.'},
-    health:{name:'Sağlık', targetHouse:6, targetLabel:'hastalık / sağlık meselesi', secondary:[1,8,10], explain:'Sağlık sorularında 1. ev kişiyi, 6. ev rahatsızlığı, 8. ev kriz riskini, 10. ev tedavi/sonuç tarafını gösterir.'},
-    education:{name:'Eğitim / Sınav', targetHouse:9, targetLabel:'eğitim / sınav / yüksek bilgi', secondary:[3,10,11], explain:'Eğitim sorularında 9. ev yüksek eğitim ve sınavı, 3. ev öğrenme/iletişimi, 10. ev sonucu gösterir.'},
-    travel:{name:'Yolculuk / Seyahat', targetHouse:9, targetLabel:'uzak yolculuk / seyahat', secondary:[3,4,10], explain:'Seyahat sorularında 9. ev uzak yolculuğu, 3. ev kısa yol/ulaşımı, 4. ev dönüş ve güvenli varışı gösterir.'}
-  };
-  let lastReportText = '';
-  let lastAnalysis = null;
-  let followupHistory = [];
-  let lastAIAnswer = '';
+const API='https://horary-slave.akiftolgagonen.workers.dev/analyze';
+const A=Astronomy,$=id=>document.getElementById(id),R=Math.PI/180;
+const n=x=>((x%360)+360)%360, w=x=>n(x+180)-180;
+const SIGNS=['Koç','Boğa','İkizler','Yengeç','Aslan','Başak','Terazi','Akrep','Yay','Oğlak','Kova','Balık'];
+const GL='♈♉♊♋♌♍♎♏♐♑♒♓', PG={Sun:'☉',Moon:'☽',Mercury:'☿',Venus:'♀',Mars:'♂',Jupiter:'♃',Saturn:'♄'};
+const TR={Sun:'Güneş',Moon:'Ay',Mercury:'Merkür',Venus:'Venüs',Mars:'Mars',Jupiter:'Jüpiter',Saturn:'Satürn'};
+const P=Object.keys(PG);
+const RULER=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
+const EXALT={Sun:0,Moon:1,Mercury:5,Venus:11,Mars:9,Jupiter:3,Saturn:6};
+const ASP={0:'kavuşum',60:'sekstil',90:'kare',120:'üçgen',180:'karşıt'};
+const lon=(p,d)=>A.Ecliptic(A.GeoVector(p,d,true)).elon;
+const sign=l=>Math.floor(n(l)/30);
+const fmt=l=>`${Math.floor(n(l)%30)}°${String(Math.floor((n(l)%1)*60)).padStart(2,'0')}' ${SIGNS[sign(l)]}`;
 
-  function init(){
-    $('question').value = '';
-    $('category').value = localStorage.getItem('horary_cat') || 'investment';
-    const savedTone = localStorage.getItem('horary_tone') || 'brutal';
-    const toneEl = document.querySelector(`input[name="tone"][value="${savedTone}"]`) || $('toneBrutal');
-    if(toneEl) toneEl.checked = true;
-    updateTonePill();
-    applyToneTheme();
-    $('category').addEventListener('change', () => localStorage.setItem('horary_cat', $('category').value));
-    document.querySelectorAll('input[name="tone"]').forEach(el => el.addEventListener('change', () => { localStorage.setItem('horary_tone', getTone()); updateTonePill(); applyToneTheme(); }));
-    $('analyzeBtn').addEventListener('click', analyzeNow);
-    $('copyReport').addEventListener('click', copyReport);
-    $('clearBtn').addEventListener('click', () => { $('question').value=''; lastAIAnswer=''; clearFollowups(true); $('answerCard').classList.add('hidden'); $('report').classList.add('hidden'); $('mainResult').classList.add('hidden'); $('followCard').classList.add('hidden'); $('aiCard').classList.add('hidden'); $('aiOutput').classList.remove('show'); $('aiOutput').textContent=''; hideAILoader(); hideFollowLoader(); $('aiStatus').textContent='AI router hazır. Endpoint otomatik tanımlı.'; });
-    $('followupBtn').addEventListener('click', askAIFollowup);
-    if($('aiBtn')) $('aiBtn').addEventListener('click', () => generateAIAnswer(false));
-    $('aiEndpoint').value = localStorage.getItem('horary_ai_endpoint') || DEFAULT_AI_ENDPOINT;
-    if(!localStorage.getItem('horary_ai_endpoint')) localStorage.setItem('horary_ai_endpoint', DEFAULT_AI_ENDPOINT);
-    setAIStatus('AI router bağlı: horary-slave.akiftolgagonen.workers.dev', 'ok');
-    $('aiEndpoint').addEventListener('change', () => { localStorage.setItem('horary_ai_endpoint', $('aiEndpoint').value.trim()); setAIStatus('Worker URL kaydedildi.', 'ok'); });
-    $('clearFollowups').addEventListener('click', () => clearFollowups(false));
-    tickClock(); setInterval(tickClock, 1000);
-    log('Araç hazır. Analiz için soru yaz, kategori seç, butona bas.');
-  }
-  function tickClock(){ $('clock').textContent = new Date().toLocaleString('tr-TR', {hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
-  function log(msg){ const line = '['+new Date().toLocaleTimeString('tr-TR')+'] '+msg+'\n'; $('log').textContent += line; $('log').scrollTop = $('log').scrollHeight; }
-  function setBusy(b){ $('analyzeBtn').disabled = b; $('analyzeBtn').classList.toggle('loading', b); }
-  function showStatus(html, cls='tiny'){ $('status').className = cls; $('status').innerHTML = html; }
+// Regiomontanus ev başlangıçları
+function houses(d,lat,lng){
+  const ramc=n(A.SiderealTime(d)*15+lng), e=23.4393*R;
+  const cusp=H=>{const pole=Math.atan(Math.tan(lat*R)*Math.sin(H*R)), r=(ramc+H-90)*R;
+    return n(Math.atan2(Math.cos(r),-(Math.sin(r)*Math.cos(e)+Math.tan(pole)*Math.sin(e)))/R)};
+  const c=[];
+  [[10,0],[11,30],[12,60],[1,90],[2,120],[3,150]].forEach(([h,H])=>{c[h-1]=cusp(H);c[(h+5)%12]=n(c[h-1]+180)});
+  return c;
+}
+const houseOf=(l,c)=>c.findIndex((s,i)=>n(l-s)<n(c[(i+1)%12]-s))+1;
 
-  async function analyzeNow(){
-    const question = $('question').value.trim();
-    const category = $('category').value;
-    if(!question){ showStatus('Önce soru yaz.', 'error'); return; }
-    if(!navigator.geolocation){ showStatus('Tarayıcı konum API desteklemiyor. Bu sürüm manuel konum almadığı için analiz yapılamaz.', 'error'); return; }
-    if(!window.isSecureContext){
-      showStatus('Bu sayfa güvenli bağlamda açılmamış görünüyor. iPhone konum izni için link <b>https://...github.io/horary/</b> formatında olmalı; <b>github.com</b>, <b>raw</b> veya <b>file://</b> olmaz.', 'error');
-      return;
-    }
-    setBusy(true); showStatus('Konum izni bekleniyor. iPhone kullanıyorsan izin penceresi gelene kadar Safari açık kalsın...', 'notice'); log('Konum isteniyor. SecureContext='+String(window.isSecureContext)+', URL='+location.href);
-    try{
-      const pos = await getPosition();
-      const date = new Date();
-      const lat = pos.coords.latitude, lon = pos.coords.longitude;
-      log('Konum alındı: '+lat.toFixed(5)+', '+lon.toFixed(5)+' ±'+Math.round(pos.coords.accuracy||0)+'m');
-      const analysis = computeHorary({question, category, date, lat, lon});
-      lastAnalysis = analysis;
-      clearFollowups(true);
-      renderAll(analysis);
-      showStatus('Horary haritası açıldı. AI yorum hazırlanıyor...', 'notice');
-      $('copyReport').disabled = false;
-      await generateAIAnswer(true);
-    }catch(e){
-      console.error(e);
-      const msg = geoErrorMessage(e);
-      showStatus(msg, 'error');
-      log('HATA: '+String(e && (e.message || e.name || e.code) || e));
-    }finally{ setBusy(false); }
-  }
-  function getPosition(){
-    return new Promise((resolve,reject)=>{
-      // iOS Safari'de önce düşük hassasiyet istemek daha stabil çalışır.
-      // Yüksek hassasiyet bazı cihazlarda izin penceresi gelmeden timeout üretebilir.
-      const first = {enableHighAccuracy:false, timeout:30000, maximumAge:600000};
-      const second = {enableHighAccuracy:true, timeout:30000, maximumAge:0};
-      navigator.geolocation.getCurrentPosition(resolve, () => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, second);
-      }, first);
-    });
-  }
-  function geoErrorMessage(e){
-    let base = 'Konum alınamadı.';
-    if(e && e.code === 1) base = 'Konum izni reddedilmiş veya Safari için konum kapalı.';
-    else if(e && e.code === 2) base = 'iPhone konumu bulamadı. GPS/Wi‑Fi/sinyal tarafında geçici sorun olabilir.';
-    else if(e && e.code === 3) base = 'Konum isteği zaman aşımına uğradı. iPhone bazen ilk denemede konumu geç verir.';
-    else if(e && e.message) base = String(e.message);
-    const urlOk = location.protocol === 'https:' && location.hostname.endsWith('github.io');
-    return escapeHtml(base) +
-      '<br><br><b>iPhone kontrol listesi:</b>' +
-      '<br>1) Link <b>github.io</b> olmalı. Şu anki adres: <code>'+escapeHtml(location.href)+'</code>' +
-      '<br>2) Ayarlar → Gizlilik ve Güvenlik → Konum Servisleri → açık olmalı.' +
-      '<br>3) Aynı ekranda <b>Safari Websites</b> → <b>Sor</b> veya <b>Uygulamayı Kullanırken</b> olmalı.' +
-      '<br>4) Safari’de adres çubuğundaki <b>Aa</b> → <b>Website Settings / Web Sitesi Ayarları</b> → Location/Konum → <b>Ask/Sor</b> yapıp sayfayı yenile.' +
-      '<br>5) Daha önce reddedildiyse: Ayarlar → Safari → Gelişmiş → Website Data/Web Sitesi Verileri → bu siteyi sil; sonra Safari’yi kapatıp tekrar aç.' +
-      (urlOk ? '' : '<br><br><b>Önemli:</b> Bu link github.io gibi görünmüyor. GitHub repo sayfası değil, Pages linki açılmalı.');
-  }
-
-  function computeHorary(ctx){
-    const jd = julianDate(ctx.date);
-    const d = jd - 2451543.5;
-    const epsilon = (23.4393 - 3.563e-7 * d);
-    const gmst = gmstDeg(jd);
-    const lst = norm360(gmst + ctx.lon);
-    const asc = ascendant(lst, ctx.lat, epsilon);
-    const mc = mcLongitude(lst, epsilon);
-    const ascSign = signOf(asc);
-    const positions = {};
-    PLANETS.forEach(p => {
-      const lonNow = planetLongitude(p, d);
-      const lonLater = planetLongitude(p, d + 1);
-      const speed = norm180(lonLater - lonNow);
-      positions[p] = {name:PNAME[p], glyph:PGLYPH[p], lon:lonNow, sign:signOf(lonNow), signDeg:signDeg(lonNow), house:wholeSignHouse(lonNow, ascSign), speed, retro:(p !== 'Sun' && p !== 'Moon' && speed < -0.02)};
-    });
-    const houses = buildWholeSignHouses(ascSign);
-    PLANETS.forEach(p => { positions[p].strength = dignityScore(p, positions[p], positions); positions[p].dignityText = dignityText(p, positions[p], positions); });
-    const aspects = buildAspects(positions, d);
-    const moonInfo = analyzeMoon(positions, d);
-    const radical = radicalityWarnings(asc, positions);
-    const categoryInfo = CATEGORIES[ctx.category];
-    const sigs = selectSignificators(categoryInfo, ascSign);
-    const rule = evaluateRules({ctx, jd, d, asc, mc, ascSign, houses, positions, aspects, moonInfo, radical, categoryInfo, sigs});
-    return {ctx, jd, d, epsilon, gmst, lst, asc, mc, ascSign, houses, positions, aspects, moonInfo, radical, categoryInfo, sigs, rule};
-  }
-
-  function julianDate(date){
-    return date.getTime()/86400000 + 2440587.5;
-  }
-  function gmstDeg(jd){
-    const T = (jd - 2451545.0) / 36525;
-    return norm360(280.46061837 + 360.98564736629*(jd-2451545.0) + 0.000387933*T*T - T*T*T/38710000);
-  }
-  function norm360(x){ x = x % 360; return x < 0 ? x+360 : x; }
-  function norm180(x){ x = norm360(x); return x > 180 ? x-360 : x; }
-  function sinD(x){return Math.sin(x*DEG)} function cosD(x){return Math.cos(x*DEG)} function tanD(x){return Math.tan(x*DEG)} function atan2D(y,x){return Math.atan2(y,x)*RAD} function asinD(x){return Math.asin(Math.max(-1,Math.min(1,x)))*RAD}
-  function signOf(lon){ return Math.floor(norm360(lon)/30); }
-  function signDeg(lon){ return norm360(lon) % 30; }
-  function fmtDeg(lon){ const s=signOf(lon), d=signDeg(lon); const deg=Math.floor(d), min=Math.round((d-deg)*60); return `${deg}°${String(min).padStart(2,'0')}′ ${SIGNS[s]}`; }
-  function fmtShort(lon){ const s=signOf(lon), d=signDeg(lon); return `${d.toFixed(1)}° ${SIGN_GLYPHS[s]}`; }
-  function angularDistance(a,b){ return Math.abs(norm180(a-b)); }
-  function eclToRaDec(lon, eps){
-    const x = cosD(lon), y = sinD(lon)*cosD(eps), z = sinD(lon)*sinD(eps);
-    return {ra:norm360(atan2D(y,x)), dec:asinD(z)};
-  }
-  function altitudeForEclLon(lon, lst, lat, eps){
-    const rd = eclToRaDec(lon, eps);
-    const H = norm180(lst - rd.ra);
-    return asinD(sinD(lat)*sinD(rd.dec) + cosD(lat)*cosD(rd.dec)*cosD(H));
-  }
-  function ascendant(lst, lat, eps){
-    const roots=[];
-    let prevLon=0, prevAlt=altitudeForEclLon(0,lst,lat,eps);
-    for(let lon=1; lon<=360; lon+=1){
-      const alt = altitudeForEclLon(lon,lst,lat,eps);
-      if((prevAlt<=0 && alt>=0) || (prevAlt>=0 && alt<=0)){
-        let a=prevLon,b=lon,fa=prevAlt;
-        for(let k=0;k<28;k++){
-          const m=(a+b)/2, fm=altitudeForEclLon(m,lst,lat,eps);
-          if((fa<=0 && fm>=0) || (fa>=0 && fm<=0)){ b=m; } else { a=m; fa=fm; }
-        }
-        const root=norm360((a+b)/2);
-        const rd=eclToRaDec(root,eps);
-        const H=norm180(lst-rd.ra);
-        roots.push({lon:root,H});
+// 10 gün öncesinden 30 gün sonrasına kesinleşen açılar
+function events(d){
+  const step=1/8, at=t=>new Date(d.getTime()+t*864e5), snap=t=>Object.fromEntries(P.map(p=>[p,lon(p,at(t))]));
+  const out=[], now=snap(0); let prev=snap(-10);
+  for(let t=-10+step;t<=30;t+=step){
+    const cur=snap(t);
+    P.forEach((a,i)=>P.slice(i+1).forEach(b=>[0,60,90,120,180,240,270,300].forEach(x=>{
+      const g0=w(prev[a]-prev[b]-x), g1=w(cur[a]-cur[b]-x);
+      if(g0*g1<0&&Math.abs(g0-g1)<20){
+        const k=t-step+step*g0/(g0-g1);
+        const changed=[a,b].filter(p=>sign(lon(p,at(k)))!==sign(now[p]));
+        out.push({a,b,aci:ASP[x>180?360-x:x],gun:k,burcDegisen:changed});
       }
-      prevLon=lon; prevAlt=alt;
-    }
-    const east = roots.find(r => r.H < 0);
-    return east ? east.lon : (roots[0]?.lon || 0);
+    })));
+    prev=cur;
   }
-  function mcLongitude(lst, eps){ return norm360(atan2D(sinD(lst)/cosD(eps), cosD(lst))); }
-  function wholeSignHouse(lon, ascSign){ return ((signOf(lon) - ascSign + 12) % 12) + 1; }
-  function buildWholeSignHouses(ascSign){ return Array.from({length:12}, (_,i)=>({house:i+1, sign:(ascSign+i)%12, ruler:RULERS[(ascSign+i)%12]})); }
+  return out.sort((x,y)=>x.gun-y.gun);
+}
 
-  function solveKepler(M,e){
-    M = norm360(M);
-    let E = M + RAD*e*sinD(M)*(1+e*cosD(M));
-    for(let i=0;i<8;i++){
-      const Er=E*DEG, Mr=M*DEG;
-      E = E - (E*DEG - e*Math.sin(Er) - Mr) / (1 - e*Math.cos(Er)) * RAD;
-    }
-    return E;
-  }
-  function elements(p,d){
-    const E = {
-      Mercury:{N:48.3313+3.24587e-5*d, i:7.0047+5.00e-8*d, w:29.1241+1.01444e-5*d, a:0.387098, e:0.205635+5.59e-10*d, M:168.6562+4.0923344368*d},
-      Venus:{N:76.6799+2.46590e-5*d, i:3.3946+2.75e-8*d, w:54.8910+1.38374e-5*d, a:0.723330, e:0.006773-1.302e-9*d, M:48.0052+1.6021302244*d},
-      Mars:{N:49.5574+2.11081e-5*d, i:1.8497-1.78e-8*d, w:286.5016+2.92961e-5*d, a:1.523688, e:0.093405+2.516e-9*d, M:18.6021+0.5240207766*d},
-      Jupiter:{N:100.4542+2.76854e-5*d, i:1.3030-1.557e-7*d, w:273.8777+1.64505e-5*d, a:5.20256, e:0.048498+4.469e-9*d, M:19.8950+0.0830853001*d},
-      Saturn:{N:113.6634+2.38980e-5*d, i:2.4886-1.081e-7*d, w:339.3939+2.97661e-5*d, a:9.55475, e:0.055546-9.499e-9*d, M:316.9670+0.0334442282*d},
-      Moon:{N:125.1228-0.0529538083*d, i:5.1454, w:318.0634+0.1643573223*d, a:60.2666, e:0.054900, M:115.3654+13.0649929509*d}
-    };
-    return E[p];
-  }
-  function sunLonAndRect(d){
-    const w=282.9404 + 4.70935e-5*d, e=0.016709 - 1.151e-9*d, M=356.0470 + 0.9856002585*d;
-    const E = solveKepler(M,e);
-    const xv = cosD(E) - e, yv = Math.sqrt(1-e*e)*sinD(E);
-    const v = atan2D(yv,xv), r = Math.sqrt(xv*xv+yv*yv);
-    const lon = norm360(v+w);
-    return {lon, r, x:r*cosD(lon), y:r*sinD(lon)};
-  }
-  function helioCoords(p,d){
-    const el = elements(p,d), E = solveKepler(el.M, el.e);
-    const xv = el.a*(cosD(E)-el.e), yv = el.a*Math.sqrt(1-el.e*el.e)*sinD(E);
-    const v = atan2D(yv,xv), r = Math.sqrt(xv*xv+yv*yv);
-    const vw = v + el.w;
-    const xh = r*(cosD(el.N)*cosD(vw) - sinD(el.N)*sinD(vw)*cosD(el.i));
-    const yh = r*(sinD(el.N)*cosD(vw) + cosD(el.N)*sinD(vw)*cosD(el.i));
-    const zh = r*(sinD(vw)*sinD(el.i));
-    return {xh,yh,zh,r,v};
-  }
-  function planetLongitude(p,d){
-    if(p === 'Sun') return sunLonAndRect(d).lon;
-    if(p === 'Moon'){
-      const c = helioCoords('Moon', d);
-      let lon = norm360(atan2D(c.yh,c.xh));
-      // Basit Ay perturbasyon düzeltmeleri. V1 hassasiyetini biraz iyileştirir.
-      const sun = sunLonAndRect(d);
-      const Ms = norm360(356.0470 + 0.9856002585*d);
-      const Mm = norm360(elements('Moon',d).M);
-      const Lm = lon;
-      const D = norm360(Lm - sun.lon);
-      const F = norm360(Lm - elements('Moon',d).N);
-      lon += -1.274*sinD(Mm - 2*D) + 0.658*sinD(2*D) - 0.186*sinD(Ms) - 0.059*sinD(2*Mm - 2*D) - 0.057*sinD(Mm - 2*D + Ms) + 0.053*sinD(Mm + 2*D) + 0.046*sinD(2*D - Ms) + 0.041*sinD(Mm - Ms) - 0.035*sinD(D) - 0.031*sinD(Mm + Ms) - 0.015*sinD(2*F - 2*D) + 0.011*sinD(Mm - 4*D);
-      return norm360(lon);
-    }
-    const sun = sunLonAndRect(d);
-    const c = helioCoords(p,d);
-    const xg = c.xh + sun.x, yg = c.yh + sun.y, zg = c.zh;
-    return norm360(atan2D(yg,xg));
-  }
+function chart(d,lat,lng){
+  const c=houses(d,lat,lng), L=Object.fromEntries(P.map(p=>[p,lon(p,d)]));
+  const gez=P.map(p=>{
+    const l=L[p], s=sign(l), speed=w(lon(p,new Date(+d+432e5))-lon(p,new Date(+d-432e5)));
+    const own=RULER.map((r,i)=>r===p?i:-1).filter(i=>i>=0), dur=[];
+    if(own.includes(s))dur.push('kendi burcunda');
+    if(EXALT[p]===s)dur.push('yücelimde');
+    if(own.includes((s+6)%12))dur.push('zararda');
+    if((EXALT[p]+6)%12===s)dur.push('düşüşte');
+    if(speed<0)dur.push('geri gidiyor');
+    if(p!=='Sun'&&Math.abs(w(l-L.Sun))<8.5)dur.push('Güneş yakınında yanık');
+    const resepsiyon=P.filter(o=>o!==p&&(RULER[s]===o||EXALT[o]===s)).map(o=>TR[o]);
+    return {p,ad:TR[p],konum:fmt(l),lon:l,ev:houseOf(l,c),hiz:+speed.toFixed(2),durum:dur,onuAgirlayan:resepsiyon};
+  });
+  const ev=events(d), moonNext=ev.filter(e=>e.gun>0&&(e.a==='Moon'||e.b==='Moon'));
+  const aySerbest=!moonNext.some(e=>!e.burcDegisen.includes('Moon'));
+  const name=e=>({iki:`${TR[e.a]} ${e.aci} ${TR[e.b]}`,gunFarki:+e.gun.toFixed(2),kesinlesmedenBurcDegisen:e.burcDegisen.map(p=>TR[p])});
+  return {cusps:c,gez,veri:{
+    zaman:d.toLocaleString('tr-TR'),sistem:'Regiomontanus, tropikal, klasik yedi gezegen',
+    evler:c.map((l,i)=>({ev:i+1,baslangic:fmt(l),yonetici:TR[RULER[sign(l)]]})),
+    gezegenler:gez.map(({p,lon,...g})=>g),
+    ayBosta:aySerbest,
+    gecmisAcilar:ev.filter(e=>e.gun<=0&&e.gun>-7).map(name),
+    gelecekAcilar:ev.filter(e=>e.gun>0).slice(0,35).map(name)
+  }};
+}
 
-  function dignityScore(p, pp, positions){
-    let score = 0;
-    const s = pp.sign;
-    if(RULERS[s] === p) score += 25;
-    if(EXALT[p] === s) score += 18;
-    const detrimentSigns = signsRuledBy(p).map(x => (x+6)%12);
-    if(detrimentSigns.includes(s)) score -= 20;
-    if(typeof EXALT[p] === 'number' && ((EXALT[p]+6)%12) === s) score -= 18;
-    if([1,4,7,10].includes(pp.house)) score += 12;
-    else if([2,5,8,11].includes(pp.house)) score += 6;
-    else score -= 6;
-    if(pp.retro) score -= 10;
-    const sunDist = angularDistance(pp.lon, positions.Sun?.lon ?? pp.lon);
-    if(p !== 'Sun'){
-      if(sunDist <= 0.3) score += 20;
-      else if(sunDist <= 8.5) score -= 12;
-    }
-    return Math.round(score);
-  }
-  function signsRuledBy(p){ const out=[]; RULERS.forEach((r,i)=>{ if(r===p) out.push(i); }); return out; }
-  function dignityText(p, pp, positions){
-    const arr=[]; const s=pp.sign;
-    if(RULERS[s] === p) arr.push('kendi burcunda');
-    if(EXALT[p] === s) arr.push('yücelimde');
-    if(signsRuledBy(p).map(x=>(x+6)%12).includes(s)) arr.push('zararlı konumda');
-    if(typeof EXALT[p] === 'number' && ((EXALT[p]+6)%12) === s) arr.push('düşüşte');
-    if([1,4,7,10].includes(pp.house)) arr.push('köşe evde');
-    else if([2,5,8,11].includes(pp.house)) arr.push('ardıl evde');
-    else arr.push('kadent evde');
-    if(pp.retro) arr.push('retro');
-    if(p !== 'Sun'){
-      const sd = angularDistance(pp.lon, positions.Sun?.lon ?? pp.lon);
-      if(sd <= 0.3) arr.push('cazimi'); else if(sd <= 8.5) arr.push('yanık');
-    }
-    return arr.join(', ') || 'nötr';
-  }
-  function buildAspects(positions, d){
-    const list=[];
-    for(let i=0;i<PLANETS.length;i++) for(let j=i+1;j<PLANETS.length;j++){
-      const a=PLANETS[i], b=PLANETS[j];
-      const pa=positions[a], pb=positions[b];
-      const sep = angularDistance(pa.lon, pb.lon);
-      for(const asp of ASPECTS){
-        const diff = Math.abs(sep - asp.angle);
-        const orb = aspectOrb(a,b,asp.angle);
-        if(diff <= orb){
-          const laterA = planetLongitude(a,d+0.25), laterB = planetLongitude(b,d+0.25);
-          const sepLater = angularDistance(laterA, laterB);
-          const diffLater = Math.abs(sepLater - asp.angle);
-          list.push({p1:a,p2:b,name:asp.name,glyph:asp.glyph,angle:asp.angle,type:asp.type,orb:diff,applying:diffLater < diff, diffLater});
-        }
-      }
-    }
-    list.sort((x,y)=>(x.applying===y.applying?0:(x.applying?-1:1)) || x.orb-y.orb);
-    return list;
-  }
-  function aspectOrb(a,b,angle){ if(angle===0) return 8; if(a==='Moon'||b==='Moon'||a==='Sun'||b==='Sun') return 8; return 6; }
-  function getAspect(aspects,a,b){ return aspects.find(x => (x.p1===a && x.p2===b) || (x.p1===b && x.p2===a)); }
-  function aspectLabel(asp){ if(!asp) return 'açı yok'; return `${asp.glyph} ${asp.name} (${asp.applying?'yaklaşan':'ayrılan'}, orb ${asp.orb.toFixed(1)}°)`; }
+function wheel(ch){
+  const asc=ch.cusps[0], xy=(l,r)=>{const a=(180+l-asc)*R;return [250+r*Math.cos(a),250-r*Math.sin(a)]};
+  const line=(l,r1,r2,c,s=1)=>{const [a,b]=xy(l,r1),[e,f]=xy(l,r2);return `<line x1="${a}" y1="${b}" x2="${e}" y2="${f}" stroke="${c}" stroke-width="${s}"/>`};
+  const text=(l,r,t,c,z)=>{const [x,y]=xy(l,r);return `<text x="${x}" y="${y}" fill="${c}" font-size="${z}" text-anchor="middle" dominant-baseline="central">${t}</text>`};
+  let s='<svg viewBox="0 0 500 500" role="img" aria-label="Soru anının haritası">';
+  [240,200,90].forEach(r=>s+=`<circle cx="250" cy="250" r="${r}" fill="none" stroke="#45407a"/>`);
+  for(let i=0;i<12;i++) s+=line(i*30,200,240,'#45407a')+text(i*30+15,220,GL[i]+'\uFE0E','#e9bd6a',22);
+  ch.cusps.forEach((l,i)=>{const big=i%3===0;s+=line(l,90,200,big?'#e79ab0':'#45407a',big?2:1)+text(l+n(ch.cusps[(i+1)%12]-l)/2,105,i+1,'#b5add6',13)});
+  let last=-99,r=175;
+  [...ch.gez].sort((a,b)=>a.lon-b.lon).forEach(g=>{r=g.lon-last<9?r-25:175;last=g.lon;
+    s+=line(g.lon,193,200,'#f3eefc')+text(g.lon,r,PG[g.p]+'\uFE0E','#f3eefc',23)});
+  return s+'</svg>';
+}
 
-  function analyzeMoon(positions,d){
-    const moon = positions.Moon;
-    const degLeft = 30 - signDeg(moon.lon);
-    const possible=[];
-    for(const p of PLANETS){
-      if(p==='Moon') continue;
-      const lon = positions[p].lon;
-      for(const asp of ASPECTS){
-        const targets = [norm360(lon + asp.angle), norm360(lon - asp.angle)];
-        for(const t of targets){
-          const dist = norm360(t - moon.lon);
-          if(dist > 0.05 && dist <= degLeft + 0.05){ possible.push({planet:p, aspect:asp, distance:dist}); }
-        }
-      }
-    }
-    possible.sort((a,b)=>a.distance-b.distance);
-    const last=[];
-    for(const p of PLANETS){ if(p!=='Moon'){ const asp=getAspect(buildAspects(positions,d), 'Moon', p); if(asp && !asp.applying) last.push(asp); } }
-    return {voidOfCourse: possible.length===0, next:possible[0] || null, degLeft, sign:moon.sign};
-  }
-  function radicalityWarnings(asc, positions){
-    const out=[]; const ascDeg=signDeg(asc);
-    if(ascDeg < 3) out.push({type:'earlyAsc', severity:'warn', text:'ASC ilk 3 derecede. Soru erken olabilir; durum henüz tam oluşmamış olabilir.'});
-    if(ascDeg > 27) out.push({type:'lateAsc', severity:'warn', text:'ASC son 3 derecede. Soru geç kalmış veya sonuç büyük ölçüde şekillenmiş olabilir.'});
-    if(positions.Saturn.house === 7) out.push({type:'saturn7', severity:'warn', text:'Satürn 7. evde. Klasik horary’de yorumcunun yanılma riski veya sorunun ağır/karmaşık olması uyarısıdır.'});
-    if(positions.Moon.house === 12) out.push({type:'moon12', severity:'warn', text:'Ay 12. evde. Olayın arka planında görünmeyen, kapalı veya kontrol dışı unsurlar olabilir.'});
-    return out;
-  }
-  function selectSignificators(cat, ascSign){
-    const qR = RULERS[ascSign];
-    const targetSign = (ascSign + cat.targetHouse - 1) % 12;
-    const tR = RULERS[targetSign];
-    const secs = cat.secondary.map(h=>({house:h, sign:(ascSign+h-1)%12, ruler:RULERS[(ascSign+h-1)%12]}));
-    return {querentRuler:qR, targetRuler:tR, targetHouse:cat.targetHouse, targetSign, secondary:secs};
-  }
-  function receptionScore(p1,p2,positions){
-    const s1=positions[p1].sign, s2=positions[p2].sign;
-    const p1ReceivesP2 = RULERS[s1] === p2 || EXALT[p2] === s1;
-    const p2ReceivesP1 = RULERS[s2] === p1 || EXALT[p1] === s2;
-    const p1BadForP2 = signsRuledBy(p2).map(x=>(x+6)%12).includes(s1) || ((EXALT[p2]+6)%12)===s1;
-    const p2BadForP1 = signsRuledBy(p1).map(x=>(x+6)%12).includes(s2) || ((EXALT[p1]+6)%12)===s2;
-    let score=0, text=[];
-    if(p1ReceivesP2 && p2ReceivesP1){ score += 15; text.push('karşılıklı kabul/reception var'); }
-    else if(p1ReceivesP2 || p2ReceivesP1){ score += 7; text.push('tek taraflı kabul/reception var'); }
-    if(p1BadForP2 || p2BadForP1){ score -= 10; text.push('zayıf/olumsuz kabul göstergesi var'); }
-    if(!text.length) text.push('belirgin reception yok');
-    return {score,text:text.join(', ')};
-  }
-  function evaluateRules(a){
-    const {positions, aspects, moonInfo, radical, categoryInfo, sigs} = a;
-    let score = 50;
-    const bullets = [], positives = [], negatives = [], technical = [];
-    const q = sigs.querentRuler, t = sigs.targetRuler;
-    const mainAsp = getAspect(aspects, q, t);
-    const moonAspTarget = getAspect(aspects, 'Moon', t);
-    const moonAspQ = getAspect(aspects, 'Moon', q);
-    const rec = receptionScore(q,t,positions);
-    technical.push(`Soru sahibi: 1. ev yöneticisi ${PNAME[q]} ve Ay.`);
-    technical.push(`Sorulan konu: ${categoryInfo.targetHouse}. ev (${categoryInfo.targetLabel}) yöneticisi ${PNAME[t]}.`);
-    if(q === t){
-      score += 10;
-      positives.push(`Soru sahibi ve konu aynı göstergede birleşiyor: ${PNAME[q]}. Bu, konunun kullanıcıdan tamamen kopuk olmadığını; meselenin doğrudan onun alanına bağlı olduğunu gösterir. Tek başına garanti evet değildir ama “bağ yok” diye okunmaz.`);
-    }else if(mainAsp){
-      if(mainAsp.applying){
-        if(mainAsp.type === 'good'){ score += 25; positives.push(`${PNAME[q]} ile ${PNAME[t]} arasında yaklaşan ${mainAsp.name} var. Bu, soru sahibi ile konu arasında bağlantının kurulmakta olduğunu gösterir.`); }
-        else if(mainAsp.type === 'bad'){ score -= 8; negatives.push(`${PNAME[q]} ile ${PNAME[t]} arasında yaklaşan ${mainAsp.name} var. Bağlantı var ama sürtünme, engel veya bedel üzerinden çalışıyor.`); }
-        else { score += 12; positives.push(`${PNAME[q]} ile ${PNAME[t]} arasında yaklaşan kavuşum var. Konu ile doğrudan temas var; kalitesi gezegenlerin gücüne bağlı.`); }
-      }else{
-        const sepPenalty = mainAsp.type === 'good' ? -4 : mainAsp.type === 'bad' ? -8 : -3;
-        score += sepPenalty;
-        negatives.push(`${PNAME[q]} ile ${PNAME[t]} arasındaki ${mainAsp.name} ayrılan durumda. Bu, bağın tamamen yokluğundan çok ivmenin geçmişte kaldığını veya konunun tekrar enerji istemesini gösterir.`);
-      }
-    }else{ score -= 10; negatives.push(`${PNAME[q]} ile ${PNAME[t]} arasında geçerli ana açı yok. Bu bağlantıyı zayıflatır ama tek başına kesin hayır değildir; Ay’ın akışı, reception ve konu göstergesinin gücüyle birlikte okunmalıdır.`); }
-    if(moonAspTarget){
-      if(moonAspTarget.applying && moonAspTarget.type === 'good'){ score += 18; positives.push(`Ay, ${PNAME[t]} ile yaklaşan ${moonAspTarget.name} yapıyor. Ay olayın akışını gösterdiği için süreç konuya doğru destekli ilerleyebilir.`); }
-      else if(moonAspTarget.applying && moonAspTarget.type === 'bad'){ score -= 10; negatives.push(`Ay, ${PNAME[t]} ile yaklaşan ${moonAspTarget.name} yapıyor. Olay konuya gidiyor ama stresli/sert bir aşamadan geçiyor.`); }
-      else { score -= 2; negatives.push(`Ay'ın ${PNAME[t]} ile açısı ayrılan durumda. Olayın ana desteği şu anda güçlü akmıyor; yine de bu tek başına kesin kapanış değildir.`); }
-    }else if(moonInfo.next && moonInfo.next.planet === t){
-      const asp = moonInfo.next.aspect;
-      if(asp.type === 'good'){ score += 15; positives.push(`Ay burçtan çıkmadan ${PNAME[t]} ile ${asp.name} yapacak. Bu, olayın sonraki adımında konuya bağlanma potansiyelidir.`); }
-      else { score -= 4; negatives.push(`Ay burçtan çıkmadan ${PNAME[t]} ile ${asp.name} yapacak. Konu gündeme gelir ama daha dikkatli/sert bir aşamadan geçebilir.`); }
-    }else{
-      score -= 3; negatives.push(`Ay'ın sorulan konunun yöneticisine doğrudan destekleyici bir sonraki teması görünmüyor. Bu akışı yavaşlatır; ama diğer olumlu göstergeleri otomatik iptal etmez.`);
-    }
-    if(moonInfo.voidOfCourse){ score -= 12; negatives.push('Ay boşlukta görünüyor. Klasik horary’de bu, olayın hemen değişmeyebileceğini, sürecin yavaşlayabileceğini veya mevcut durumun korunabileceğini gösterir. Bu tek başına kesin hayır değildir; daha çok “şimdilik akış zayıf / bekle” sinyalidir.'); }
-    else if(moonInfo.next){
-      const nx = moonInfo.next;
-      const s = nx.aspect.type === 'good' ? 7 : nx.aspect.type === 'bad' ? -5 : 2;
-      score += s;
-      (s>=0?positives:negatives).push(`Ay'ın burçtan çıkmadan yapacağı ilk ana temas: ${PNAME[nx.planet]} ile ${nx.aspect.name}. Bunu olayın bir sonraki kapısı gibi okuruz.`);
-    }
-    score += clamp(Math.round(positions[q].strength/3), -10, 10);
-    score += clamp(Math.round(positions[t].strength/3), -10, 10);
-    if(positions[q].strength > 10) positives.push(`${PNAME[q]} nispeten güçlü durumda (${positions[q].dignityText}). Bu, soru sahibinin elinin tamamen zayıf olmadığını gösterir.`);
-    if(positions[q].strength < -10) negatives.push(`${PNAME[q]} zayıf durumda (${positions[q].dignityText}). Bu, soru sahibinin baskı altında, kararsız veya şartlara bağımlı olduğunu gösterir.`);
-    if(positions[t].strength > 10) positives.push(`Konu göstergesi ${PNAME[t]} güçlü durumda (${positions[t].dignityText}). Sorulan şeyin kendi tarafında güç/kalite var.`);
-    if(positions[t].strength < -10) negatives.push(`Konu göstergesi ${PNAME[t]} zayıf durumda (${positions[t].dignityText}). Sorulan şeyin zemini veya kalitesi sorunlu olabilir.`);
-    score += rec.score; technical.push(`Reception: ${rec.text}.`);
-    if(rec.score > 0) positives.push(`Reception olumlu: taraflar arasında sembolik kabul var. Bunu “konu soru sahibine cevap verebiliyor” şeklinde okuruz.`);
-    if(rec.score < 0) negatives.push(`Reception olumsuz: taraflar birbirini rahat taşımıyor. Bu, sonucun daha zor veya memnuniyetsiz olabileceğini gösterir.`);
-    for(const w of radical){ score -= 4; negatives.push(w.text); }
-    if(a.ctx.category === 'investment') applyInvestmentRules(a, {scoreRef:{get:()=>score,set:v=>score=v}, positives, negatives, technical});
-    if(a.ctx.category === 'relationship') applyRelationshipRules(a, {scoreRef:{get:()=>score,set:v=>score=v}, positives, negatives, technical});
-    const timing = estimateTiming(mainAsp || moonAspTarget || (moonInfo.next ? {p1:'Moon',p2:moonInfo.next.planet,angle:moonInfo.next.aspect.angle,orb:moonInfo.next.distance,applying:true,name:moonInfo.next.aspect.name,type:moonInfo.next.aspect.type} : null), positions, q, t);
-    score = clamp(Math.round(score), 0, 100);
-    const verdict = verdictFromScore(score);
-    bullets.push(...positives.slice(0,8).map(x=>({type:'good',text:x})));
-    bullets.push(...negatives.slice(0,8).map(x=>({type:'bad',text:x})));
-    return {score, verdict, positives, negatives, technical, mainAspect:mainAsp, moonAspectTarget:moonAspTarget, moonAspectQuerent:moonAspQ, reception:rec, timing, bullets};
-  }
-  function applyInvestmentRules(a, r){
-    const {positions, sigs, ascSign, aspects} = a;
-    const moneySign = (ascSign + 2 - 1) % 12, specSign = (ascSign + 5 - 1) % 12, riskSign = (ascSign + 8 - 1) % 12, gainSign=(ascSign+11-1)%12;
-    const moneyR = RULERS[moneySign], specR = RULERS[specSign], riskR = RULERS[riskSign], gainR = RULERS[gainSign];
-    r.technical.push(`Yatırım okuması: 2. ev para (${PNAME[moneyR]}), 5. ev spekülatif hamle (${PNAME[specR]}), 8. ev risk/kayıp (${PNAME[riskR]}), 11. ev kazanç beklentisi (${PNAME[gainR]}).`);
-    const moonRisk = getAspect(aspects, 'Moon', riskR);
-    const moneySpec = getAspect(aspects, moneyR, specR);
-    const gainSpec = getAspect(aspects, gainR, specR);
-    let score = r.scoreRef.get();
-    if(moneySpec && moneySpec.applying && moneySpec.type==='good'){ score += 10; r.positives.push(`Para göstergesi ${PNAME[moneyR]} ile spekülatif yatırım göstergesi ${PNAME[specR]} arasında destekleyici yaklaşan açı var. Bunu “para konuya kontrollü bağlanabiliyor” diye okuruz.`); }
-    if(moneySpec && moneySpec.applying && moneySpec.type==='bad'){ score -= 8; r.negatives.push(`Para göstergesi ile spekülatif yatırım göstergesi sert açıya gidiyor. Bu, girişin maliyet/risk baskısı taşıyabileceğini gösterir.`); }
-    if(gainSpec && gainSpec.applying && gainSpec.type==='good'){ score += 9; r.positives.push(`11. ev kazanç göstergesi spekülatif yatırım tarafıyla destekli bağ kuruyor. Beklenen getiri tarafı tamamen boş değil.`); }
-    if(moonRisk && moonRisk.applying && moonRisk.type==='bad'){ score -= 12; r.negatives.push(`Ay risk/kayıp göstergesiyle sert temasa gidiyor. Yatırım sorusunda bu, acele ve büyük pozisyon için ciddi uyarıdır.`); }
-    if(positions[riskR].strength > 10){ score -= 7; r.negatives.push(`8. ev/risk göstergesi güçlü. Risk tarafı görünür ve aktif; bu her zaman kötü sonuç demek değildir ama kontrolsüz girişe karşı uyarıdır.`); }
-    r.scoreRef.set(score);
-  }
-  function applyRelationshipRules(a, r){
-    const {positions, sigs} = a;
-    let score = r.scoreRef.get();
-    if(positions[sigs.targetRuler].retro){ score -= 8; r.negatives.push(`Karşı taraf göstergesi retro. Bu, karşı tarafın kararsız, geri çekilen veya geçmiş meseleyle meşgul olduğunu gösterebilir.`); }
-    r.scoreRef.set(score);
-  }
-  function estimateTiming(asp, positions, q, t){
-    if(!asp || !asp.applying) return {text:'Net zamanlama çıkarmak için yaklaşan ana bağlantı zayıf. Bu yüzden süre tahmini güvenilir değil.', units:null};
-    const deg = Math.max(0.2, asp.orb || 1);
-    const p = positions[asp.p1 || q] || positions.Moon;
-    const mode = signMode(p.sign);
-    const angular = [1,4,7,10].includes(p.house);
-    let unit = 'gün';
-    if(angular && mode === 'cardinal') unit = 'saat/gün';
-    else if(mode === 'fixed' && !angular) unit = 'hafta/ay';
-    else if(mode === 'fixed') unit = 'hafta';
-    else if(!angular) unit = 'gün/hafta';
-    return {text:`Yaklaşan bağlantıda yaklaşık ${deg.toFixed(1)}° mesafe var. ${SIGNS[p.sign]} burcunun niteliği ve ${p.house}. ev konumu nedeniyle zamanlama sembolik olarak ${deg.toFixed(0)} ${unit} bandı gibi okunabilir. Bu kesin takvim değil, horary sembolizmidir.`, units:unit, deg};
-  }
-  function signMode(s){ return ['cardinal','fixed','mutable'][s%3]; }
-  function verdictFromScore(score){
-    if(score >= 82) return {label:'GÜÇLÜ EVET', cls:'good', desc:'Harita olumlu göstergeleri belirgin şekilde öne çıkarıyor.'};
-    if(score >= 66) return {label:'EVET AMA ŞARTLI', cls:'good', desc:'Olumlu taraf ağır basıyor; yine de bazı koşullar veya gecikmeler var.'};
-    if(score >= 50) return {label:'ZAYIF EVET / DİKKATLİ İLERLE', cls:'warn', desc:'Olumlu işaret var ama tam güvenli değil. Küçük adım, teyit veya bekleme daha doğru olabilir.'};
-    if(score >= 36) return {label:'BELİRSİZ / BEKLE', cls:'warn', desc:'Harita net sonuç vermiyor. Soru veya durum olgunlaşmamış olabilir.'};
-    if(score >= 22) return {label:'ZAYIF HAYIR', cls:'bad', desc:'Olumsuz ve engelleyici göstergeler daha ağır; ama bu doğrudan “imkânsız” anlamına gelmez.'};
-    return {label:'GÜÇLÜ HAYIR', cls:'bad', desc:'Harita mevcut şartlarda ciddi destek vermiyor.'};
-  }
-  function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+// Güvenli, basit biçimlendirme
+const md=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/^#{1,4} (.*)$/gm,'<h3>$1</h3>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\n{2,}/).map(x=>`<p>${x.replace(/\n/g,'<br>')}</p>`).join('');
 
-  function renderAll(a){
-    $('mainResult').classList.remove('hidden');
-    $('report').classList.add('hidden');
-    $('answerCard').classList.add('hidden');
-    $('aiCard').classList.remove('hidden');
-    $('followCard').classList.remove('hidden');
-    $('aiOutput').textContent=''; $('aiOutput').classList.remove('show'); lastAIAnswer='';
-    $('kTime').textContent = a.ctx.date.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
-    $('kLoc').textContent = `${a.ctx.lat.toFixed(2)}, ${a.ctx.lon.toFixed(2)}`;
-    $('kAsc').textContent = fmtShort(a.asc);
-    $('kMoon').textContent = fmtShort(a.positions.Moon.lon);
-    const v = a.rule.verdict;
-    $('verdict').textContent = v.label;
-    $('scoreRing').textContent = a.rule.score + '/100';
-    const deg = Math.round(a.rule.score/100*360);
-    const color = a.rule.score>=70 ? 'var(--green)' : a.rule.score>=45 ? 'var(--yellow)' : 'var(--red)';
-    $('scoreRing').style.background = `conic-gradient(${color} 0deg, ${color} ${deg}deg, rgba(255,255,255,.08) ${deg}deg)`;
-    $('answerCard').classList.toggle('badish', a.rule.score < 55);
-    $('answerPills').innerHTML = `<span class="pill">${escapeHtml(a.categoryInfo.name)}</span><span class="pill">ASC ${fmtDeg(a.asc)}</span><span class="pill">MC ${fmtDeg(a.mc)}</span><span class="pill">${Intl.DateTimeFormat().resolvedOptions().timeZone || 'yerel saat'}</span>`;
-    $('shortAnswer').innerHTML = `<h3>Kısa hüküm</h3><p><b>${escapeHtml(v.label)}.</b> ${escapeHtml(v.desc)}</p><p>${escapeHtml(shortConclusion(a))}</p>`;
-    $('chartMeta').textContent = `${a.ctx.date.toLocaleDateString('tr-TR')} · ${a.ctx.date.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}`;
-    renderPlanetTable(a);
-    renderAspectTable(a);
-    drawChart(a);
-    renderReport(a);
-  }
-  function shortConclusion(a){
-    const s=a.rule.score;
-    if(a.ctx.category==='investment'){
-      if(s>=70) return 'Yatırım sorusu için harita destek veriyor; yine de bunu teknik/fundamental analiz yerine koyma. Pozitif cevap, kontrolsüz tam pozisyon anlamına gelmez.';
-      if(s>=55) return 'Yatırım tarafında tamamen kapalı bir görüntü yok; fakat risk ve belirsizlik yüksek. Daha iyi teyit veya küçük kademe mantığı daha uygun görünür.';
-      if(s>=45) return 'Bu harita yatırım için net sinyal vermiyor. Soru erken, piyasa koşulu karışık veya risk göstergesi baskın olabilir.';
-      return 'Yatırım için mevcut horary desteği zayıf. Para koruma ve risk azaltma tarafı daha ağır basıyor.';
-    }
-    if(s>=70) return 'Ana temsilciler arasında bağlantı var ve Ay akışı destekliyor. Yine de kategoriye özel zayıf göstergeler ayrıca okunmalı.';
-    if(s>=55) return 'Olumlu ve olumsuz işaretler birlikte çalışıyor. Sonucun gelebilmesi için şart, zaman veya ek teyit gerekebilir.';
-    if(s>=45) return 'Harita net konuşmuyor. Beklemek, soruyu daha netleştiğinde tekrar sormak veya dış koşulları izlemek daha doğru.';
-    return 'Engelleyici göstergeler daha baskın. Mevcut şartlarla olumlu sonuç ihtimali zayıf görünüyor.';
-  }
-  function renderPlanetTable(a){
-    const rows = PLANETS.map(p=>{
-      const x=a.positions[p]; const cls=x.strength>10?'good':x.strength<-10?'bad':'warn';
-      return `<tr><td>${x.glyph} ${x.name}</td><td>${fmtDeg(x.lon)}</td><td>${x.house}. ev</td><td class="${cls}">${x.strength}</td><td>${escapeHtml(x.dignityText)}</td></tr>`;
-    }).join('');
-    $('planetTable').innerHTML = `<thead><tr><th>Gezegen</th><th>Konum</th><th>Ev</th><th>Güç</th><th>Durum</th></tr></thead><tbody>${rows}</tbody>`;
-  }
-  function renderAspectTable(a){
-    const relevant = a.aspects.slice(0,18);
-    const rows = relevant.map(x=>`<tr><td>${PGLYPH[x.p1]} ${PNAME[x.p1]}</td><td>${x.glyph} ${x.name}</td><td>${PGLYPH[x.p2]} ${PNAME[x.p2]}</td><td class="${x.applying?'good':'muted'}">${x.applying?'Yaklaşan':'Ayrılan'}</td><td>${x.orb.toFixed(2)}°</td></tr>`).join('');
-    $('aspectTable').innerHTML = `<thead><tr><th>1</th><th>Açı</th><th>2</th><th>Durum</th><th>Orb</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">Belirgin açı yok.</td></tr>'}</tbody>`;
-  }
-  function drawChart(a){
-    const canvas=$('chart'), ctx=canvas.getContext('2d'), W=canvas.width,H=canvas.height,cx=W/2,cy=H/2;
-    ctx.clearRect(0,0,W,H);
-    const rOuter=310,rSign=286,rHouse=252,rPlanet=210,rAspect=160;
-    ctx.save();
-    ctx.translate(cx,cy);
-    ctx.strokeStyle='rgba(255,255,255,.14)';ctx.lineWidth=1.2;
-    [rOuter,rSign,rHouse,rPlanet].forEach(r=>{ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();});
-    function ang(lon){ return (norm360(lon - a.asc) + 180) * DEG; }
-    // whole sign cusps
-    for(let i=0;i<12;i++){
-      const cusp = a.houses[i].sign*30;
-      const A=ang(cusp);
-      ctx.beginPath();ctx.moveTo(Math.cos(A)*rHouse,Math.sin(A)*rHouse);ctx.lineTo(Math.cos(A)*rOuter,Math.sin(A)*rOuter);ctx.strokeStyle='rgba(255,255,255,.11)';ctx.stroke();
-      const mid = cusp + 15; const M=ang(mid);
-      ctx.fillStyle='rgba(237,245,255,.82)';ctx.font='22px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(SIGN_GLYPHS[signOf(mid)], Math.cos(M)*rSign, Math.sin(M)*rSign);
-      ctx.fillStyle='rgba(143,168,197,.85)';ctx.font='12px Inter,Arial';ctx.fillText((i+1)+'. ev', Math.cos(M)*(rHouse-22), Math.sin(M)*(rHouse-22));
-    }
-    // ASC MC lines
-    drawAxis(180*DEG,'ASC', '#22d3ee');
-    drawAxis(ang(a.mc),'MC', '#fbbf24');
-    function drawAxis(A,label,color){ ctx.beginPath();ctx.moveTo(Math.cos(A)*55,Math.sin(A)*55);ctx.lineTo(Math.cos(A)*rOuter,Math.sin(A)*rOuter);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=color;ctx.font='bold 13px Inter,Arial';ctx.fillText(label,Math.cos(A)*(rOuter-24),Math.sin(A)*(rOuter-24));ctx.lineWidth=1.2; }
-    // aspects
-    a.aspects.filter(x=>x.applying).slice(0,16).forEach(x=>{
-      const A=ang(a.positions[x.p1].lon), B=ang(a.positions[x.p2].lon);
-      ctx.beginPath();ctx.moveTo(Math.cos(A)*rAspect,Math.sin(A)*rAspect);ctx.lineTo(Math.cos(B)*rAspect,Math.sin(B)*rAspect);
-      ctx.strokeStyle = x.type==='good' ? 'rgba(54,211,153,.42)' : x.type==='bad' ? 'rgba(251,113,133,.40)' : 'rgba(96,165,250,.34)';
-      ctx.lineWidth=1.1;ctx.stroke();
-    });
-    // planets with collision offset
-    const used=[];
-    PLANETS.forEach((p,idx)=>{
-      const lon=a.positions[p].lon; let A=ang(lon); let rr=rPlanet;
-      for(const u of used){ if(Math.abs(norm180((A/DEG)-(u.A/DEG)))<7) rr -= 22; }
-      used.push({A,rr});
-      ctx.beginPath();ctx.arc(Math.cos(A)*rr,Math.sin(A)*rr,16,0,Math.PI*2);ctx.fillStyle='rgba(7,16,25,.92)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.22)';ctx.stroke();
-      ctx.fillStyle=p==='Moon'?'#fbbf24':p==='Sun'?'#fbbf24':'#edf5ff';ctx.font='24px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(PGLYPH[p],Math.cos(A)*rr,Math.sin(A)*rr+1);
-      ctx.fillStyle='rgba(207,224,247,.92)';ctx.font='10px Inter,Arial';ctx.fillText(fmtShort(lon),Math.cos(A)*(rr-34),Math.sin(A)*(rr-34));
-    });
-    ctx.restore();
-  }
-  function renderReport(a){
-    const html = buildBrutalReport(a);
-    $('report').innerHTML = html;
-    lastReportText = buildPlainTextReport(a);
-  }
-
-  function buildBrutalReport(a){
-    const cat=a.categoryInfo, r=a.rule, pos=a.positions, sig=a.sigs;
-    const q = escapeHtml(a.ctx.question);
-    const loc = `${a.ctx.lat.toFixed(5)}, ${a.ctx.lon.toFixed(5)}`;
-    const dateTxt = a.ctx.date.toLocaleString('tr-TR');
-    const metrics = deriveMetrics(a);
-    const signalHtml = buildSignalLines(a).map(x=>`<div class="signalLine"><b>${escapeHtml(x.title)}:</b> ${escapeHtml(x.text)}</div>`).join('');
-    const pctHtml = Object.entries(metrics.public).map(([k,v])=>`<div class="percentItem"><div class="num">${Math.round(v)}%</div><div class="txt">${escapeHtml(k)}</div></div>`).join('');
-    const main = brutalMainVerdict(a, metrics);
-    const categoryBlock = categoryDeepDive(a, metrics);
-    const moonNext = moonNextText(a);
-    const positives = r.positives.map(x=>`<li>${escapeHtml(x)}</li>`).join('') || '<li>Belirgin güçlü pozitif gösterge az.</li>';
-    const negatives = r.negatives.map(x=>`<li>${escapeHtml(x)}</li>`).join('') || '<li>Belirgin ağır negatif gösterge az.</li>';
-    const technical = r.technical.map(x=>`<li>${escapeHtml(x)}</li>`).join('');
-    const aiPrompt = buildLLMPrompt(a, metrics).slice(0, 650) + '...';
-    return `
-      <div class="section">
-        <h3>1) Net hüküm</h3>
-        <div class="brutalBox"><p><b>${escapeHtml(main.headline)}</b></p><p>${escapeHtml(main.body)}</p></div>
-        <div class="percentGrid">${pctHtml}</div>
-      </div>
-      <div class="section">
-        <h3>2) Soru ve harita bilgisi</h3>
-        <p><b>Soru:</b> ${q}</p>
-        <p><b>Kategori:</b> ${escapeHtml(cat.name)}. Ana konu evi: <b>${cat.targetHouse}. ev</b> (${escapeHtml(cat.targetLabel)}).</p>
-        <p><b>Zaman:</b> ${escapeHtml(dateTxt)} — cihaz saatinden otomatik alındı. <b>Konum:</b> ${loc} — tarayıcı konumundan otomatik alındı.</p>
-        <p><b>ASC:</b> ${fmtDeg(a.asc)}. <b>MC:</b> ${fmtDeg(a.mc)}. Ev sistemi: Whole Sign. Bu tool kader iddiası değil; horary sembollerini kural tabanlı okur.</p>
-      </div>
-      <div class="section">
-        <h3>3) Şunu şuradan anlıyoruz</h3>
-        <p>${escapeHtml(cat.explain)}</p>
-        <div class="signalList">${signalHtml}</div>
-      </div>
-      ${categoryBlock}
-      <div class="section">
-        <h3>Teknik iskelet</h3>
-        <ul>${technical}</ul>
-        <p><b>Ana bağlantı:</b> ${PNAME[sig.querentRuler]} ile ${PNAME[sig.targetRuler]}: <b>${escapeHtml(aspectLabel(r.mainAspect))}</b>.</p>
-        <p><b>Ay:</b> ${fmtDeg(pos.Moon.lon)} / ${pos.Moon.house}. ev. ${escapeHtml(moonNext)}</p>
-      </div>
-      <div class="section">
-        <h3>Güçlü göstergeler</h3>
-        <ul>${positives}</ul>
-      </div>
-      <div class="section">
-        <h3>Zayıf / tehlikeli göstergeler</h3>
-        <ul>${negatives}</ul>
-      </div>
-      <div class="section">
-        <h3>Zamanlama</h3>
-        <p>${escapeHtml(r.timing.text)}</p>
-      </div>
-      <div class="section">
-        <h3>Brutal sonuç</h3>
-        <p><b>${escapeHtml(r.verdict.label)} — ${r.score}/100.</b> ${escapeHtml(main.final)}</p>
-        <p>Bu raporun olayı şu: yuvarlak konuşmuyor. Harita destekliyorsa söyler, desteklemiyorsa da süslemiyor. Devam sorusu sormak için aşağıdaki kutuyu kullan; aynı harita üzerinden ilerler.</p>
-        <div class="aiPromptBox"><b>AI-router için hazır veri mantığı:</b> Tool içeride haritayı, sinyalleri ve yüzdeleri JSON’a çeviriyor. Ücretsiz model bağlanırsa modelin görevi astroloji hesaplamak değil, bu teknik veriyi uzun ve sert dille yazmak olacak. Örnek prompt başlangıcı: ${escapeHtml(aiPrompt)}</div>
-      </div>`;
-  }
-
-  function deriveMetrics(a){
-    if(a.ctx.category === 'relationship') return deriveRelationshipMetrics(a);
-    if(a.ctx.category === 'investment') return deriveInvestmentMetrics(a);
-    return deriveGeneralMetrics(a);
-  }
-  function deriveRelationshipMetrics(a){
-    const {positions, sigs, aspects} = a;
-    const q=sigs.querentRuler, t=sigs.targetRuler;
-    const main=getAspect(aspects,q,t), moonT=getAspect(aspects,'Moon',t), moonQ=getAspect(aspects,'Moon',q);
-    const tInQ = isInDignityOf(t, q, positions);
-    const qInT = isInDignityOf(q, t, positions);
-    let partnerLove = 42;
-    if(tInQ.major) partnerLove += 28; else if(tInQ.minor) partnerLove += 14;
-    if(main && main.applying && main.type==='good') partnerLove += 10;
-    if(main && main.applying && main.type==='bad') partnerLove += 5;
-    if(positions[t].house===8 || positions[t].house===12) partnerLove -= 8;
-    if(positions[t].strength < -10) partnerLove -= 6;
-    if(positions.Saturn.house===7) partnerLove -= 8;
-    let querentLove = 42;
-    if(qInT.major) querentLove += 26; else if(qInT.minor) querentLove += 13;
-    if(moonT && moonT.applying && moonT.type==='good') querentLove += 15;
-    if(moonT && moonT.applying && moonT.type==='bad') querentLove += 6;
-    if(moonQ && moonQ.applying && moonQ.type==='good') querentLove += 5;
-    if(positions[q].strength < -10) querentLove -= 5;
-    let healthyFuture = a.rule.score;
-    if(!main) healthyFuture -= 15;
-    if(main && main.applying && main.type==='bad') healthyFuture -= 12;
-    if(positions.Saturn.house===7) healthyFuture -= 20;
-    if(positions[t].strength < -10) healthyFuture -= 8;
-    if(a.moonInfo.voidOfCourse) healthyFuture -= 9;
-    let conflictRisk = 35;
-    if(positions.Saturn.house===7) conflictRisk += 25;
-    if(positions[t].house===8) conflictRisk += 15;
-    if(main && main.applying && main.type==='bad') conflictRisk += 18;
-    if(moonT && moonT.applying && moonT.type==='bad') conflictRisk += 15;
-    if(positions.Mars.strength < -10) conflictRisk += 8;
-    let continuation = 45;
-    if(tInQ.major || qInT.major) continuation += 18;
-    if(main && main.applying) continuation += 12;
-    if(moonT && moonT.applying) continuation += 10;
-    if(a.moonInfo.voidOfCourse) continuation -= 8;
-    return {public:{'Soru sahibi tarafı duygu':clamp(querentLove,0,100),'Karşı taraf bağı':clamp(partnerLove,0,100),'Sağlıklı gelecek':clamp(healthyFuture,0,100),'Tartışma riski':clamp(conflictRisk,0,100),'Kısa vade devam':clamp(continuation,0,100)}, raw:{querentLove,partnerLove,healthyFuture,conflictRisk,continuation}};
-  }
-  function deriveInvestmentMetrics(a){
-    const s=a.rule.score;
-    let entry=s, risk=45, wait=50, upside=s;
-    const riskR=RULERS[(a.ascSign+8-1)%12], moneyR=RULERS[(a.ascSign+2-1)%12], specR=RULERS[(a.ascSign+5-1)%12];
-    const moneySpec=getAspect(a.aspects,moneyR,specR), moonRisk=getAspect(a.aspects,'Moon',riskR);
-    if(moneySpec && moneySpec.applying && moneySpec.type==='good') entry+=12;
-    if(moneySpec && moneySpec.applying && moneySpec.type==='bad'){ entry-=10; risk+=12; }
-    if(moonRisk && moonRisk.applying && moonRisk.type==='bad') risk+=22;
-    if(a.positions[riskR].strength > 10) risk+=14;
-    if(a.moonInfo.voidOfCourse){ wait+=12; entry-=7; }
-    wait += Math.max(0, 55-s)/2;
-    return {public:{'Giriş desteği':clamp(entry,0,100),'Yukarı potansiyel':clamp(upside,0,100),'Risk baskısı':clamp(risk,0,100),'Bekleme sinyali':clamp(wait,0,100)}, raw:{entry,risk,wait,upside}};
-  }
-  function deriveGeneralMetrics(a){
-    const s=a.rule.score;
-    const obstacle = clamp(100-s + (a.radical.length*8) + (a.moonInfo.voidOfCourse?18:0),0,100);
-    return {public:{'Olumlu sonuç':s,'Engel baskısı':obstacle,'Bekleme ihtiyacı':clamp(50-s/3 + (a.moonInfo.voidOfCourse?20:0),0,100),'Netlik':clamp(Math.abs(s-50)*2,0,100)}, raw:{}};
-  }
-  function isInDignityOf(p, owner, positions){
-    const sign=positions[p].sign;
-    return {major:RULERS[sign]===owner, minor:EXALT[owner]===sign};
-  }
-  function buildSignalLines(a){
-    const out=[]; const {positions,pos,aspects,sigs}=a; const q=sigs.querentRuler, t=sigs.targetRuler;
-    out.push({title:'Soru sahibi', text:`1. ev yöneticisi ${PNAME[q]} ve Ay. ${PNAME[q]} ${fmtDeg(a.positions[q].lon)} konumunda, ${a.positions[q].house}. evde; durum: ${a.positions[q].dignityText}.`});
-    out.push({title:'Sorulan konu / karşı taraf', text:`${a.categoryInfo.targetHouse}. ev yöneticisi ${PNAME[t]}. ${PNAME[t]} ${fmtDeg(a.positions[t].lon)} konumunda, ${a.positions[t].house}. evde; durum: ${a.positions[t].dignityText}.`});
-    out.push({title:'Ana açı', text:`${PNAME[q]} ile ${PNAME[t]} arasında ${aspectLabel(a.rule.mainAspect)}. Horary’de ana bağlantı yoksa konu kendiliğinden akmaz; yaklaşan iyi açı varsa kapı açılır; sert açı varsa temas kavga/bedel üzerinden gelir.`});
-    out.push({title:'Ay’ın akışı', text:moonNextText(a)});
-    out.push({title:'Reception', text:a.rule.reception.text + '. Reception, taraflardan birinin diğerini sembolik olarak “kabul edip etmediğini” anlatır; ilişki ve anlaşma sorularında çok kritiktir.'});
-    if(a.positions.Saturn.house===7) out.push({title:'Satürn 7. ev', text:'Bu ciddi uyarıdır. 7. ev karşı tarafı ve ilişkinin karşı kanadını anlatır. Satürn burada soğukluk, ağırlık, mesafe, gurur, blokaj ve yıpratıcı tekrar verir.'});
-    if(a.moonInfo.voidOfCourse) out.push({title:'Ay boşlukta', text:'Ay burçtan çıkmadan yeni temel açı kurmuyor. Bu, olayın beklenen yönde kolay ilerlememesi veya mevcut durumun sürmesi demektir.'});
-    return out;
-  }
-  function moonNextText(a){
-    return a.moonInfo.voidOfCourse ? 'Ay boşlukta: burçtan çıkmadan klasik ana gezegenlerle yeni temel açı kurmuyor.' : `Ay'ın burçtan çıkmadan ilk teması ${PNAME[a.moonInfo.next.planet]} ile ${a.moonInfo.next.aspect.name}; yaklaşık ${a.moonInfo.next.distance.toFixed(1)}° sonra. Bu, olayın bir sonraki kapısını gösterir.`;
-  }
-  function brutalMainVerdict(a, metrics){
-    if(a.ctx.category==='relationship'){
-      const m=metrics.public, healthy=m['Sağlıklı gelecek'], cont=m['Kısa vade devam'], conflict=m['Tartışma riski'];
-      let headline = healthy>=60 ? 'Bağ var ve toparlama ihtimali gerçek.' : healthy>=40 ? 'Bağ var ama ilişki rahat akmıyor.' : 'Bağ olabilir ama ilişki sağlıklı zeminde değil.';
-      let body = `Bu harita “tatlı romantik akış” haritası değil. Kısa vadede devam ihtimali ${Math.round(cont)}%, ama tartışma/gerilim riski ${Math.round(conflict)}%. Sağlıklı gelecek puanı ${Math.round(healthy)}%. Yani mesele sadece “seviyor mu?” değil; sevse bile bu ilişki huzur ve istikrar üretiyor mu, asıl soru bu.`;
-      let final = healthy>=60 ? 'Toparlanabilir, ama davranış değişikliği şart. Lafla değil, tutarlı hareketle düzelir.' : healthy>=40 ? 'Bu ilişki yürür ama kendi kendine güzelleşmez. Aynı tartışma dili sürerse yıpratır.' : 'Devam etmesi mümkün; sağlıklı şekilde devam etmesi zayıf. Sevgi varsa bile ilişki biçimi sorunlu.';
-      return {headline,body,final};
-    }
-    if(a.ctx.category==='investment'){
-      const m=metrics.public; const entry=m['Giriş desteği'], risk=m['Risk baskısı'], wait=m['Bekleme sinyali'];
-      return {headline: entry>=65?'Giriş tarafında destek var ama körleme değil.':entry>=45?'Net al sinyali değil; kontrollü yaklaş.':'Horary bu girişe güçlü destek vermiyor.', body:`Giriş desteği ${Math.round(entry)}%, risk baskısı ${Math.round(risk)}%, bekleme sinyali ${Math.round(wait)}%. Bu sonuç “hemen tüm parayla gir” anlamına gelmez. Horary tarafı olumlu olsa bile pozisyon boyutu ve stop ayrı konudur.`, final: entry>=65 && risk<55?'Küçük/kontrollü giriş makul görünebilir; yine de teknik teyit gerekir.':risk>=65?'Risk tarafı çok baskın. Acele ve büyük pozisyon mantıklı değil.':'Beklemek veya küçük kademe daha doğru.'};
-    }
-    return {headline:a.rule.verdict.label, body:`Genel skor ${a.rule.score}/100. Harita olumlu ve olumsuz göstergeleri birlikte veriyor; teknik işaretlerin toplamı bu hükme götürüyor.`, final:shortConclusion(a)};
-  }
-  function categoryDeepDive(a, metrics){
-    if(a.ctx.category==='relationship') return relationshipDive(a, metrics);
-    if(a.ctx.category==='investment') return investmentDive(a, metrics);
-    return generalDive(a, metrics);
-  }
-  function relationshipDive(a, metrics){
-    const m=metrics.public, q=a.sigs.querentRuler, t=a.sigs.targetRuler;
-    const qInT=isInDignityOf(q,t,a.positions), tInQ=isInDignityOf(t,q,a.positions);
-    const qLove = Math.round(m['Soru sahibi tarafı duygu']), pLove=Math.round(m['Karşı taraf bağı']);
-    const qText = qInT.major ? `Soru sahibinin göstergesi ${PNAME[q]}, karşı tarafın yönettiği burçta. Bu, soru sahibinde doğrudan çekim/bağ olduğunu gösterir.` : qInT.minor ? `Soru sahibinin göstergesi karşı tarafın yüceldiği alanda. Bu, hayranlık/idealize etme karışımı verebilir.` : `Soru sahibinin göstergesi karşı tarafın güçlü alanında değil. Bu, duygunun saf aşk olmaktan çok sorgu, gurur, kırgınlık veya güven ihtiyacıyla karıştığını gösterir.`;
-    const pText = tInQ.major ? `Karşı tarafın göstergesi ${PNAME[t]}, soru sahibinin yönettiği burçta. Bu güçlü bir bağ/çekim göstergesidir.` : tInQ.minor ? `Karşı taraf göstergesi soru sahibinin yüceldiği alanda. Bu, ilgi ve değer verme göstergesidir ama tek başına istikrar garantisi değildir.` : `Karşı taraf göstergesi soru sahibinin ana alanında değil. Bu, bağın zayıf veya davranışın tutarsız olabileceğini gösterir.`;
-    const badPartner = a.positions[t].strength < -10 ? `${PNAME[t]} zayıf durumda (${a.positions[t].dignityText}). Bu yüzden his olsa bile bunu olgun, güvenli ve istikrarlı göstermekte zorlanır.` : `${PNAME[t]} çok zayıf değil; bu karşı tarafın tamamen dağılmış olmadığını gösterir.`;
-    return `
-      <div class="section"><h3>İlişki derin okuma</h3>
-        <p><b>Soru sahibi tarafı:</b> ${escapeHtml(qText)} Benim puanım: <b>${qLove}%</b>. Bu oran “hiç his yok” demiyor; ama duyguya gurur, kırgınlık ve değer görme ihtiyacı karışmış olabilir.</p>
-        <p><b>Karşı taraf tarafı:</b> ${escapeHtml(pText)} Benim puanım: <b>${pLove}%</b>. ${escapeHtml(badPartner)}</p>
-        <p><b>İlişkinin kalitesi:</b> Sağlıklı gelecek puanı <b>${Math.round(m['Sağlıklı gelecek'])}%</b>. Tartışma riski <b>${Math.round(m['Tartışma riski'])}%</b>. Bu kombinasyon basit: bağ var diye ilişki otomatik iyi olmuyor. Bağ ayrı, ilişki becerisi ayrı.</p>
-        <p><b>Brutal okuma:</b> Bu ilişki “seviyoruz, o zaman olur” kafasıyla yürümez. Tartışma dili, gurur, savunma ve güven meselesi çözülmezse bağ devam etse bile ilişki yorar.</p>
-      </div>`;
-  }
-  function investmentDive(a, metrics){
-    const m=metrics.public;
-    return `<div class="section"><h3>Yatırım derin okuma</h3><p><b>Giriş desteği:</b> ${Math.round(m['Giriş desteği'])}%. <b>Risk baskısı:</b> ${Math.round(m['Risk baskısı'])}%. <b>Bekleme sinyali:</b> ${Math.round(m['Bekleme sinyali'])}%.</p><p>Bu haritada para tarafı, spekülatif kazanç tarafı ve 8. ev risk tarafı birlikte okunur. Risk baskısı giriş desteğinden yüksekse horary “fırsat var” dese bile pozisyon boyutunu küçültmek gerekir.</p><p><b>Brutal okuma:</b> Horary olumlu diye kontrolsüz alım yapılmaz. Olumluysa küçük/kademeli, olumsuzsa bekle ve para koru.</p></div>`;
-  }
-  function generalDive(a, metrics){
-    const m=metrics.public;
-    return `<div class="section"><h3>Kategori özel okuma</h3><p>Olumlu sonuç ihtimali <b>${Math.round(m['Olumlu sonuç'])}%</b>, engel baskısı <b>${Math.round(m['Engel baskısı'])}%</b>, bekleme ihtiyacı <b>${Math.round(m['Bekleme ihtiyacı'])}%</b>.</p><p>Bu kategoride ana hüküm, 1. ev yöneticisi ile konu evinin yöneticisi arasındaki bağdan ve Ay’ın sonraki hareketinden çıkarılır. Ana bağlantı zayıfsa sonuç kendiliğinden akmaz; Ay destekliyorsa süreç kapı açar.</p></div>`;
-  }
-  function buildPlainTextReport(a){
-    const metrics=deriveMetrics(a); const lines=[];
-    lines.push('Horary AI Router Tool v9');
-    lines.push('Soru: '+a.ctx.question); lines.push('Kategori: '+a.categoryInfo.name); lines.push('Zaman: '+a.ctx.date.toLocaleString('tr-TR')); lines.push('Konum: '+a.ctx.lat.toFixed(5)+', '+a.ctx.lon.toFixed(5)); lines.push('ASC: '+fmtDeg(a.asc)); lines.push('MC: '+fmtDeg(a.mc)); lines.push('Cevap: '+a.rule.verdict.label+' — '+a.rule.score+'/100');
-    lines.push('\nYüzdeler:'); Object.entries(metrics.public).forEach(([k,v])=>lines.push('- '+k+': '+Math.round(v)+'%'));
-    lines.push('\nSinyaller:'); buildSignalLines(a).forEach(x=>lines.push('- '+x.title+': '+x.text));
-    lines.push('\nBrutal sonuç: '+brutalMainVerdict(a, metrics).final);
-    return lines.join('\n');
-  }
-  function buildLLMPrompt(a, metrics){
-    return `Sen agresif, net, uzun yazan Türkçe horary yorumcususun. Yuvarlak konuşma. Yüzde ver. Haritada olmayan bilgi uydurma. Soru: ${a.ctx.question}. Kategori: ${a.categoryInfo.name}. ASC: ${fmtDeg(a.asc)}. Soru sahibi: ${PNAME[a.sigs.querentRuler]} + Ay. Konu/karşı taraf: ${PNAME[a.sigs.targetRuler]}. Sinyaller: ${buildSignalLines(a).map(x=>x.title+': '+x.text).join(' | ')}. Yüzdeler: ${JSON.stringify(metrics.public)}. Hüküm: ${brutalMainVerdict(a,metrics).final}`;
-  }
-
-
-  function buildAIWriterPrompt(a, followupQuestion){
-    const metrics = deriveMetrics(a);
-    const main = brutalMainVerdict(a, metrics);
-    const signals = buildSignalLines(a).map((x,i)=>`${i+1}) ${x.title}: ${x.text}`).join('\n');
-    const pos = a.positions;
-    const planetRows = PLANETS.map(p=>`${PNAME[p]}: ${fmtDeg(pos[p].lon)}, ${pos[p].house}. ev, güç ${pos[p].strength}, ${pos[p].dignityText}`).join('\n');
-    const questionMode = followupQuestion ? 'DEVAM_SORUSU' : 'ANA_SORU';
-    const followBlock = followupQuestion ? `\nDEVAM SORUSU: ${followupQuestion}\nBu bir devam sorusu. Yeni horary açma. Aynı ana horary haritasını, önceki soruyu ve önceki AI yorumunu bağlam olarak kullan. Devam sorusuna doğrudan, net ve gereksiz tekrar yapmadan cevap ver.` : '';
-    const prevBlock = followupQuestion && lastAIAnswer ? `\nÖNCEKİ AI YORUMUNDAN BAĞLAM:\n${lastAIAnswer.slice(0, 4500)}` : '';
-    const historyBlock = followupHistory.length ? `\nÖNCEKİ DEVAM SORULARI:\n${followupHistory.map((h,i)=>`${i+1}) ${h.q}`).join('\n')}` : '';
-    const hardVerdicts = buildHardVerdicts(a, metrics, main);
-    const tone = getTone();
-    const toneLabel = tone === 'normal' ? 'NORMAL / sakin ama net' : tone === 'optimist' ? 'OPTIMIST / umut veren, kullanıcıyı suçlamayan, koruyucu ama net' : 'AGRESIF / brutal honest';
-    const toneInstruction = tone === 'optimist'
-      ? `- Optimist moddasın: kullanıcıyı suçlama, yargılama veya ana hata kaynağı gibi yazma.
-- Sorunu mümkün olduğunca dış koşul, karşı taraf, zamanlama, araç/enstrüman, süreç veya dinamik tarafında oku.
-- Hayır veya zayıf sonuç varsa bunu kullanıcının değeriyle ilişkilendirme. "Bu senin yanlışlığın değil; bu şartlar şu an rahat akmıyor" çizgisini koru.
-- Umut varsa görünür yap; risk varsa yumuşak ama net söyle.
-- Son bölümde "Sıcak final" ver.`
-      : tone === 'normal'
-        ? `- Normal moddasın: sakin, dengeli ve net yaz.
-- Kötü sinyal varsa açıkça söyle ama dramatize etme.
-- Son bölümde "Net sonuç" ver.`
-        : `- Agresif moddasın: sert, net, doğrudan ve brutal honest yaz.
-- Kötü sinyal varsa açıkça söyle. Hayır demekten korkma.
-- Son bölümde "Brutal sonuç" ver.`;
-    return `HORARY AI AGENT GÖREVİ
-
-MOD: ${questionMode}
-YORUM TONU: ${toneLabel}
-
-KULLANICI SORUSU / BAĞLAM:
-${a.ctx.question}
-${followBlock}
-${prevBlock}
-${historyBlock}
-
-KATEGORİ / TEKNİK LENS:
-${a.categoryInfo.name}
-Kategori açıklaması: ${a.categoryInfo.explain}
-Önemli not: Kategori cevap kalıbı değildir. Kategori sadece horary'de hangi evlerin ve göstergelerin daha önemli olduğunu söyler. Cevap formatını kullanıcının sorduğu soru belirleyecek.
-
-YER/SAAT:
-${a.ctx.date.toLocaleString('tr-TR')} · ${a.ctx.lat.toFixed(5)}, ${a.ctx.lon.toFixed(5)}
-ASC: ${fmtDeg(a.asc)}
-MC: ${fmtDeg(a.mc)}
-Ev sistemi: Whole Sign
-Soru sahibi göstergesi: ${PNAME[a.sigs.querentRuler]} + Ay
-Konu/karşı taraf göstergesi: ${PNAME[a.sigs.targetRuler]}
-Konu evi: ${a.categoryInfo.targetHouse}. ev (${a.categoryInfo.targetLabel})
-Yardımcı evler: ${a.categoryInfo.secondary.join(', ')}
-
-GEZEGENLER:
-${planetRows}
-
-HORARY SİNYALLERİ / KANIT DOSYASI:
-${signals}
-
-YÜZDELER / METRİKLER:
-${JSON.stringify(metrics.public, null, 2)}
-
-MOTORUN ÖN HÜKMÜ:
-Başlık: ${main.headline}
-Açıklama: ${main.body}
-Final: ${main.final}
-
-MOTORUN YARDIMCI ÖN HÜKMÜ / MEKANİK DEĞİL, BAĞLAMLA YORUMLA:
-${hardVerdicts}
-
-ÖNEMLİ DENGE KURALI:
-- Motor skoru yardımcıdır; AI cevabı bunu körü körüne tekrarlamasın. Özellikle Ay boşlukta, ayrılan açı veya ana açı yokluğu tek başına otomatik “kesin hayır” değildir. Bunları “akış yavaş / durum donuk / teyit bekle” olarak yorumla ve olumlu göstergelerle birlikte tart.
-- Aynı haritada olumlu reception, konu göstergesinin gücü, Ay’ın başka destekleyici teması veya bağ göstergeleri varsa cevabı tamamen negatife gömme.
-
-CEVAP DAVRANIŞI:
-- Önce kullanıcının sorusunu anla. İçindeki açık/örtük alt soruları çıkar.
-- Cevap başlıklarını bu alt sorulara göre kur. Hazır kategori kalıbı yapıştırma.
-- İlk 5-8 satırda net final hüküm ver.
-- Sonra sorunun içindeki alt sorulara tek tek cevap ver. Kullanıcı hisse sorduysa hisseye; ilişki sorduysa ilişkinin sorduğu yönüne; iş sorduysa işe odaklan.
-- "Bunu şuradan anlıyoruz" diyerek teknik sinyali sade dile çevir.
-- Yüzde ver. Arada kaldığın yerde bile net dağıtım yap.
-- Haritada olmayan şeyi kesin gerçekmiş gibi uydurma. Bağlam varsa kullan ama kanıt gibi abartma.
-- Ana soruysa uzun ve detaylı yaz. Devam sorusuysa daha direkt ama yine açıklamalı yaz.
-${toneInstruction}
-
-İSTENEN TON:
-${toneLabel}. Netlik korunacak; ama seçilen tona aykırı bir final başlığı veya üslup kullanma.`;
-  }
-
-  function buildHardVerdicts(a, metrics, main){
-    const m = metrics.public || {};
-    const lines = [];
-    lines.push(`Genel skor: ${a.rule.score}/100 (${a.rule.verdict.label})`);
-    lines.push(`Ana hüküm: ${main.final}`);
-    if(a.ctx.category === 'relationship'){
-      const q = Math.round(m['Soru sahibi tarafı duygu'] ?? 50), p = Math.round(m['Karşı taraf bağı'] ?? 50), h = Math.round(m['Sağlıklı gelecek'] ?? 50), c = Math.round(m['Tartışma riski'] ?? 50), cont = Math.round(m['Kısa vade devam'] ?? 50);
-      lines.push(`Soru sahibi tarafı duygu/bağ: ${q}%. 60 üstü güçlü, 40-60 karışık, 40 altı zayıf oku.`);
-      lines.push(`Karşı taraf bağı: ${p}%. Bu sevgi/bağ gösterebilir ama davranış kalitesiyle aynı şey değildir.`);
-      lines.push(`Sağlıklı gelecek: ${h}%. 45 altıysa net şekilde "sağlıklı değil / zor" de.`);
-      lines.push(`Tartışma/gerilim riski: ${c}%. 65 üstü ise problemi küçümseme.`);
-      lines.push(`Kısa vade temas/devam: ${cont}%. Devam ile kaliteli devamı ayır.`);
-    } else if(a.ctx.category === 'investment'){
-      const entry = Math.round(m['Giriş desteği'] ?? a.rule.score), up = Math.round(m['Yukarı potansiyel'] ?? a.rule.score), risk = Math.round(m['Risk baskısı'] ?? 50), wait = Math.round(m['Bekleme sinyali'] ?? 50);
-      lines.push(`Giriş desteği: ${entry}%. 55 altıysa "şimdi net al değil" de.`);
-      lines.push(`Yukarı potansiyel: ${up}%. Potansiyel ile giriş zamanlamasını ayrı tut.`);
-      lines.push(`Risk baskısı: ${risk}%. Risk giriş desteğinden yüksekse "bekle/küçük kademe" de.`);
-      lines.push(`Bekleme sinyali: ${wait}%. 60 üstü ise aceleyi eleştir.`);
-      lines.push(`Finansal kesinlik verme; ama horary açısından net risk/giriş yorumu yap.`);
-    } else {
-      Object.entries(m).forEach(([k,v]) => lines.push(`${k}: ${Math.round(v)}%.`));
-      lines.push(`Kategori özel ama kalıba bağlı kalma. Kullanıcının gerçek sorusuna göre alt soruları çıkar.`);
-    }
-    if(a.moonInfo.voidOfCourse) lines.push('Ay boşlukta: ilerleme zayıf/sonuç gecikmeli veya mevcut durum sürer. Bunu net söyle.');
-    if(a.radical && a.radical.length) lines.push('Radicality uyarıları var: '+a.radical.join(' | '));
-    return lines.join('\n');
-  }
-
-  function setAIStatus(msg, cls){
-    const el = $('aiStatus');
-    if(!el) return;
-    el.textContent = msg;
-    el.style.color = cls==='error' ? 'var(--red)' : cls==='ok' ? 'var(--green)' : 'var(--ink3)';
-  }
-
-  let aiLoadTimer = null;
-  let aiLoadStarted = 0;
-  const LOAD_MESSAGES = [
-    'Horary haritası açılıyor...',
-    'Gezegenler, evler ve Ay akışı okunuyor...',
-    'Teknik sinyaller AI için hazırlanıyor...',
-    'AI yorumcu soruyu parçalara ayırıyor...',
-    '1. deneme çalışıyor...',
-    'Gerekirse otomatik tekrar denenecek...',
-    'Detaylı cevap yazılıyor, biraz uzun sürebilir...'
-  ];
-  function getTone(){
-    const el = document.querySelector('input[name="tone"]:checked');
-    return el ? el.value : 'brutal';
-  }
-  function updateTonePill(){
-    const tone = getTone();
-    const pill = $('tonePill');
-    if(!pill) return;
-    if(tone === 'normal') pill.textContent = 'Horary agent · normal mod';
-    else if(tone === 'optimist') pill.textContent = 'Horary agent · optimist mod';
-    else pill.textContent = 'Horary agent · agresif mod';
-  }
-  function applyToneTheme(){
-    document.body.dataset.tone = getTone();
-    const meta = document.querySelector('#aiLoaderMeta b');
-    if(meta){
-      const tone = getTone();
-      meta.textContent = tone === 'normal' ? 'Dengeli yorum modu' : tone === 'optimist' ? 'Sweet & sugar yorum modu' : 'Detaylı yorum modu';
-    }
-  }
-  function showAILoader(kind){
-    const box = $('aiLoader');
-    if(!box) return;
-    box.classList.remove('hidden');
-    aiLoadStarted = Date.now();
-    let i = 0;
-    const label = kind === 'followup' ? 'Devam cevabı hazırlanıyor' : 'AI sizin için cevaplıyor';
-    const title = box.querySelector('.aiLoaderTitle');
-    if(title) title.textContent = label;
-    const setMsg = () => {
-      const elapsed = Math.floor((Date.now() - aiLoadStarted) / 1000);
-      const attempt = Math.min(4, Math.max(1, Math.floor(elapsed / 9) + 1));
-      if($('aiLoaderAttempt')) $('aiLoaderAttempt').textContent = `${attempt}. deneme / 4 deneme hakkı`;
-      if($('aiLoaderText')) $('aiLoaderText').textContent = LOAD_MESSAGES[i % LOAD_MESSAGES.length];
-      i++;
-    };
-    setMsg();
-    clearInterval(aiLoadTimer);
-    aiLoadTimer = setInterval(setMsg, 1800);
-  }
-  function hideAILoader(finalText){
-    clearInterval(aiLoadTimer);
-    aiLoadTimer = null;
-    if(finalText && $('aiLoaderText')) $('aiLoaderText').textContent = finalText;
-    const box = $('aiLoader');
-    if(box) box.classList.add('hidden');
-  }
-
-  let followLoadTimer = null;
-  let followLoadStarted = 0;
-  const FOLLOW_LOAD_MESSAGES = [
-    'Aynı horary haritası korunuyor...',
-    'Devam sorusu ana soruyla bağlanıyor...',
-    'Teknik sinyaller tekrar okunuyor...',
-    'AI agent devam cevabını hazırlıyor...',
-    '1. deneme çalışıyor...',
-    'Gerekirse otomatik tekrar denenecek...',
-    'Cevap yazılıyor, biraz uzun sürebilir...'
-  ];
-  function showFollowLoader(){
-    const box = $('followLoader');
-    if(!box) return;
-    box.classList.remove('hidden');
-    followLoadStarted = Date.now();
-    let i = 0;
-    const setMsg = () => {
-      const elapsed = Math.floor((Date.now() - followLoadStarted) / 1000);
-      const attempt = Math.min(4, Math.max(1, Math.floor(elapsed / 9) + 1));
-      if($('followLoaderAttempt')) $('followLoaderAttempt').textContent = `${attempt}. deneme / 4 deneme hakkı`;
-      if($('followLoaderText')) $('followLoaderText').textContent = FOLLOW_LOAD_MESSAGES[i % FOLLOW_LOAD_MESSAGES.length];
-      if($('followLoaderMode')){
-        const tone = getTone();
-        $('followLoaderMode').textContent = tone === 'normal' ? 'Aynı harita · normal mod' : tone === 'optimist' ? 'Aynı harita · sweet mode' : 'Aynı harita · agresif mod';
-      }
-      i++;
-    };
-    setMsg();
-    clearInterval(followLoadTimer);
-    followLoadTimer = setInterval(setMsg, 1800);
-  }
-  function hideFollowLoader(finalText){
-    clearInterval(followLoadTimer);
-    followLoadTimer = null;
-    if(finalText && $('followLoaderText')) $('followLoaderText').textContent = finalText;
-    const box = $('followLoader');
-    if(box) box.classList.add('hidden');
-  }
-
-  function getRouterEndpoint(){
-    const el = $('aiEndpoint');
-    const val = el ? el.value.trim() : '';
-    if(val) localStorage.setItem('horary_ai_endpoint', val);
-    return val || localStorage.getItem('horary_ai_endpoint') || '';
-  }
-
-  function getSelectedProvider(){
-    const el = $('aiProvider');
-    return el ? (el.value || 'auto') : 'auto';
-  }
-
-  function normalizeRouterText(payload){
-    if(!payload) return '';
-    if(typeof payload === 'string') return payload;
-    if(payload.text) return String(payload.text);
-    if(payload.answer) return String(payload.answer);
-    if(payload.output) return String(payload.output);
-    return '';
-  }
-
-  async function runRouterPrompt(prompt, followupQuestion){
-    const endpoint = getRouterEndpoint();
-    if(!endpoint) throw new Error('Worker URL boş. Cloudflare Worker deploy edip /analyze URL’ini buraya yaz.');
-    const provider = getSelectedProvider();
-    const body = {
-      prompt,
-      provider,
-      mode: followupQuestion ? 'followup' : 'main',
-      category: lastAnalysis ? lastAnalysis.categoryInfo.name : null,
-      question: lastAnalysis ? lastAnalysis.ctx.question : null,
-      followup: followupQuestion || null,
-      client: 'horary-router-tool-v10',
-      tone: getTone()
-    };
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify(body)
-    });
-    const payload = await res.json().catch(()=>({ok:false,error:'Worker JSON dönmedi.'}));
-    if(!res.ok || payload.ok === false){
-      throw new Error(payload.error || ('Worker hata döndürdü: HTTP '+res.status));
-    }
-    const text = normalizeRouterText(payload).trim();
-    if(!text || text.length < 180) throw new Error('AI cevabı çok kısa veya boş geldi. Sağlayıcı limitte olabilir; Auto Router ya da başka provider dene.');
-    return { text, provider: payload.provider || provider, model: payload.model || 'auto', attempt: payload.attempt || null, maxRetries: payload.maxRetries || null, tone: payload.tone || getTone() };
-  }
-
-  async function generateAIAnswer(autoRun){
-    if(!lastAnalysis){ showStatus('Önce ana horary analizini çalıştır.', 'error'); return; }
-    const btn = $('aiBtn');
-    if(btn){ btn.disabled = true; btn.textContent = 'AI yazıyor...'; }
-    $('aiOutput').classList.remove('show');
-    $('aiOutput').textContent = '';
-    setAIStatus('AI agent düşünüyor. Harita teknik verisi Worker üzerinden modele gönderiliyor...', 'wait');
-    showAILoader('main');
-    try{
-      const prompt = buildAIWriterPrompt(lastAnalysis, null);
-      const {text, provider, model, attempt, maxRetries} = await runRouterPrompt(prompt, null);
-      lastAIAnswer = text;
-      $('aiOutput').textContent = text;
-      $('aiOutput').classList.add('show');
-      hideAILoader('AI yorumu hazır.');
-      const retryNote = attempt ? ` · ${attempt}/${maxRetries || '?'} deneme` : '';
-      setAIStatus('AI yorumu üretildi. Provider: '+provider+' · Model: '+model+retryNote, 'ok');
-      showStatus('AI horary yorumu hazır.', 'ok');
-    }catch(e){
-      const msg = (e && e.message ? e.message : String(e));
-      lastAIAnswer = '';
-      const fallback = buildFallbackAIText(lastAnalysis, msg);
-      $('aiOutput').textContent = fallback;
-      $('aiOutput').classList.add('show');
-      $('report').classList.remove('hidden');
-      hideAILoader();
-      setAIStatus('AI çalışmadı: '+msg+'. Teknik fallback gösterildi.', 'error');
-      showStatus('AI çalışmadı. Teknik fallback gösterildi.', 'error');
-    }finally{
-      if(btn){ btn.disabled = false; btn.textContent = 'AI Yorumu Üret'; }
-    }
-  }
-
-  function buildFallbackAIText(a, err){
-    const metrics = deriveMetrics(a); const main = brutalMainVerdict(a, metrics);
-    const signals = buildSignalLines(a).slice(0,5).map(x => '- '+x.title+': '+x.text).join('\n');
-    return `AI bağlantısı cevap veremedi. Hata: ${err}\n\nNET TEKNİK HÜKÜM\n${main.headline}\n\n${main.final}\n\nYüzdeler:\n${Object.entries(metrics.public).map(([k,v])=>`- ${k}: ${Math.round(v)}%`).join('\n')}\n\nBunu şuradan anlıyoruz:\n${signals}\n\nBrutal sonuç: AI yorumu gelmedi ama teknik motorun okuması bu. Detaylı doğal dil için Worker/Gemini ayarını kontrol et.`;
-  }
-
-  async function askAIFollowup(){
-    if(!lastAnalysis){ showStatus('Önce ana horary analizini çalıştır.', 'error'); return; }
-    const q = $('followupInput').value.trim();
-    if(!q) return;
-    const btn = $('followupBtn');
-    btn.disabled = true;
-    const old = btn.textContent;
-    btn.textContent = 'Cevap yazılıyor...';
-    try{
-      setAIStatus('Devam sorusu aynı horary haritası üzerinden AI agent’a gönderiliyor...', 'wait');
-      showFollowLoader();
-      const prompt = buildAIWriterPrompt(lastAnalysis, q);
-      const {text, provider, model, attempt, maxRetries} = await runRouterPrompt(prompt, q);
-      const ans = `<div style="white-space:pre-wrap">${escapeHtml(text)}</div><p class="muted">Provider: ${escapeHtml(provider)} · Model: ${escapeHtml(model)}</p>`;
-      followupHistory.push({q, ans});
-      lastAIAnswer = (lastAIAnswer ? lastAIAnswer + '\n\n--- DEVAM ---\n' : '') + 'Soru: '+q+'\nCevap: '+text;
-      if(lastAIAnswer.length > 12000) lastAIAnswer = lastAIAnswer.slice(-12000);
-      renderFollowups();
-      $('followupInput').value='';
-      hideFollowLoader('Devam cevabı hazır.');
-      const retryNote = attempt ? ` · ${attempt}/${maxRetries || '?'} deneme` : '';
-      setAIStatus('Devam cevabı eklendi. Provider: '+provider+' · Model: '+model+retryNote, 'ok');
-    }catch(e){
-      const msg = (e && e.message ? e.message : String(e));
-      const fallback = buildFollowupAnswer(q, lastAnalysis);
-      const ans = `<p class="muted">AI cevap veremedi: ${escapeHtml(msg)}. Teknik fallback:</p>${fallback}`;
-      followupHistory.push({q, ans});
-      renderFollowups();
-      $('followupInput').value='';
-      hideFollowLoader();
-      setAIStatus('AI devam cevabı çalışmadı. Teknik fallback eklendi.', 'error');
-    }finally{
-      btn.disabled = false;
-      btn.textContent = old;
-    }
-  }
-
-  function askFollowup(){
-    if(!lastAnalysis){ showStatus('Önce ana horary analizini çalıştır.', 'error'); return; }
-    const q = $('followupInput').value.trim();
-    if(!q){ return; }
-    const ans = buildFollowupAnswer(q, lastAnalysis);
-    followupHistory.push({q, ans});
-    renderFollowups();
-    $('followupInput').value='';
-  }
-  function clearFollowups(silent){
-    followupHistory=[];
-    if($('followupThread')) $('followupThread').innerHTML='';
-    if($('followupInput')) $('followupInput').value='';
-    hideFollowLoader();
-    if(!silent && lastAnalysis) showStatus('Devam soruları temizlendi. Ana harita duruyor.', 'ok');
-  }
-  function renderFollowups(){
-    $('followupThread').innerHTML = followupHistory.map(item=>`<div class="qa"><div class="qaQ">${escapeHtml(item.q)}</div><div class="qaA">${item.ans}</div></div>`).join('');
-  }
-  function buildFollowupAnswer(question, a){
-    const qlow = question.toLocaleLowerCase('tr-TR');
-    const metrics=deriveMetrics(a); const main=brutalMainVerdict(a,metrics);
-    if(a.ctx.category==='relationship') return buildRelationshipFollowup(question, qlow, a, metrics, main);
-    if(a.ctx.category==='investment') return buildInvestmentFollowup(question, qlow, a, metrics, main);
-    return `<h4>Net cevap</h4><p><b>${escapeHtml(a.rule.verdict.label)}.</b> ${escapeHtml(main.final)}</p><p>Bu devam sorusunu aynı haritadan okursak ana hüküm değişmiyor: ${escapeHtml(shortConclusion(a))}</p><p>Teknik sebep: ${escapeHtml(buildSignalLines(a).slice(0,3).map(x=>x.title+': '+x.text).join(' '))}</p>`;
-  }
-  function buildRelationshipFollowup(question, qlow, a, metrics, main){
-    const m=metrics.public; const partner=Math.round(m['Karşı taraf bağı']); const querent=Math.round(m['Soru sahibi tarafı duygu']); const healthy=Math.round(m['Sağlıklı gelecek']); const conflict=Math.round(m['Tartışma riski']); const cont=Math.round(m['Kısa vade devam']);
-    const sigs=buildSignalLines(a).slice(0,5).map(x=>`<li><b>${escapeHtml(x.title)}:</b> ${escapeHtml(x.text)}</li>`).join('');
-    if(/sev|aşık|his|duygu/.test(qlow)){
-      return `<h4>Sevgi / his cevabı</h4><p><b>Brutal cevap:</b> Karşı tarafta bağ/çekim puanı ${partner}%, soru sahibi tarafında duygu puanı ${querent}%.</p><p>Bu “hiçbir şey yok” haritası değil. Ama bu aynı zamanda “temiz, huzurlu, olgun aşk” haritası da değil. His var; ilişkiyi taşıma becerisi daha zayıf.</p><ul>${sigs}</ul><p><b>Net:</b> Sevgi ihtimali var, ama sağlıklı sevme/istikrar verme ihtimali daha düşük. Sevgi var diye ilişki iyi olacak sonucuna atlama.</p>`;
-    }
-    if(/gelecek|devam|sür|olacak|ne olur|iler/.test(qlow)){
-      return `<h4>Gelecek / devam cevabı</h4><p><b>Kısa vadede devam ihtimali:</b> ${cont}%. <b>Sağlıklı uzun vade:</b> ${healthy}%. <b>Tartışma riski:</b> ${conflict}%.</p><p>Bu tablo çok net: kopuş hemen kesin değil; ama ilişki kendi kendine de güzelleşmiyor. Devam edebilir, fakat aynı tartışma dili sürerse yıpratıcı devam eder.</p><ul>${sigs}</ul><p><b>Net:</b> Gelecek var ama kaliteli gelecek düşük. Davranış değişikliği olmadan “düzelir” demem.</p>`;
-    }
-    if(/bitir|ayrıl|bırak|kop|uzak/.test(qlow)){
-      return `<h4>Bitirmek / uzaklaşmak cevabı</h4><p><b>Brutal cevap:</b> Harita “hemen kes at” diye bağırmıyor; çünkü kısa vadede devam bağı ${cont}%. Ama sağlıklı gelecek ${healthy}% kaldığı için “hiçbir şey olmamış gibi devam et” de demiyor.</p><p>Benim net okuma: önce net sınır koy, sonra davranışa bak. Aynı kavga kalıbı tekrar ederse bitirme tarafı güçlenir.</p><ul>${sigs}</ul><p><b>Karar çizgisi:</b> söz değil davranış. Özür/romantik mesaj değil, tartışma anındaki değişim belirleyici.</p>`;
-    }
-    if(/geri dön|yazar|arar|mesaj|iletişim|konuş/.test(qlow)){
-      return `<h4>İletişim / geri dönüş cevabı</h4><p><b>Brutal cevap:</b> İletişim ihtimali tamamen kapalı değil. Kısa vadede devam/temas puanı ${cont}%. Ama temasın huzurlu olma garantisi yok; tartışma riski ${conflict}%.</p><p>Yani “yazar mı/konuşur mu?” tarafında evet ihtimali var; ama “konuşma çözüm olur mu?” tarafında aynı kadar güçlü değil.</p><ul>${sigs}</ul><p><b>Net:</b> Konuşma gelir veya kapı açılırsa bile, mesele çözülmeden tekrar aynı yere dönme riski yüksek.</p>`;
-    }
-    return `<h4>Devam sorusu cevabı</h4><p><b>${escapeHtml(main.headline)}</b> ${escapeHtml(main.final)}</p><p>Yüzdeler: soru sahibi tarafı ${querent}%, karşı taraf bağı ${partner}%, sağlıklı gelecek ${healthy}%, tartışma riski ${conflict}%, kısa vade devam ${cont}%.</p><ul>${sigs}</ul><p><b>Net:</b> Bu harita bağ gösteriyor ama huzur garantisi vermiyor. Devam sorusunun cevabında ana eksen değişmiyor: sevgi ayrı, ilişki kalitesi ayrı.</p>`;
-  }
-  function buildInvestmentFollowup(question, qlow, a, metrics, main){
-    const m=metrics.public; const entry=Math.round(m['Giriş desteği']); const risk=Math.round(m['Risk baskısı']); const wait=Math.round(m['Bekleme sinyali']);
-    const sigs=buildSignalLines(a).slice(0,5).map(x=>`<li><b>${escapeHtml(x.title)}:</b> ${escapeHtml(x.text)}</li>`).join('');
-    if(/al|gir|pozisyon|kademe/.test(qlow)) return `<h4>Alım / giriş cevabı</h4><p><b>Giriş desteği:</b> ${entry}%. <b>Risk:</b> ${risk}%. <b>Bekleme:</b> ${wait}%.</p><p>Brutal cevap: ${escapeHtml(main.final)}</p><ul>${sigs}</ul><p><b>Net:</b> Risk girişten yüksekse küçük kademe bile agresiftir. Horary olumluysa bile tüm para değil; kontrollü pozisyon.</p>`;
-    if(/sat|çık|stop|zarar/.test(qlow)) return `<h4>Satış / çıkış cevabı</h4><p><b>Risk baskısı ${risk}%</b>. Bekleme sinyali ${wait}%.</p><p>Brutal cevap: Risk yüksekse inat etme. Horary zayıfsa para koruma tarafı ağır basar.</p><ul>${sigs}</ul><p><b>Net:</b> Stop/çıkış sorusunda 8. ev ve Ay risk teması baskınsa “belki döner” diye büyütmek doğru değil.</p>`;
-    return `<h4>Yatırım devam cevabı</h4><p>Giriş desteği ${entry}%, risk baskısı ${risk}%, bekleme sinyali ${wait}%.</p><p>${escapeHtml(main.final)}</p><ul>${sigs}</ul>`;
-  }
-
-  function copyReport(){
-    if(!lastReportText) return;
-    navigator.clipboard.writeText(lastReportText).then(()=>{
-      $('copyBox').classList.add('show'); setTimeout(()=>$('copyBox').classList.remove('show'), 1500);
-    }).catch(()=>alert('Kopyalama başarısız.'));
-  }
-  function escapeHtml(s){ return String(s).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
-  function stripHtml(s){ return String(s).replace(/<[^>]*>/g,''); }
-
-  init();
-})();
+let data=null,history=[];
+function place(){
+  const city=$('city').value.trim();
+  if(city) return fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name='+encodeURIComponent(city)).then(r=>r.json()).then(j=>{
+    if(!j.results)throw new Error('Şehri bulamadım. Yazımını kontrol et.');return [j.results[0].latitude,j.results[0].longitude]});
+  return new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),()=>no(new Error('Konum alınamadı. “Yer, saat ve şifre” kısmına şehrini yaz.')),{timeout:10000}));
+}
+async function send(question){
+  const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question,chart:data,history,password:$('pass').value})});
+  const j=await r.json().catch(()=>({}));
+  if(!j.ok)throw new Error(j.error||'Cevap alınamadı. Biraz sonra tekrar dene.');
+  history.push({q:question,a:j.text});
+  $('log').insertAdjacentHTML('beforeend',`<div class="q">${md(question)}</div><div class="answer">${md(j.text)}</div>`);
+}
+async function run(btn,fn){
+  btn.disabled=true;$('status').textContent='Gökyüzüne bakıyorum, bir dakika kadar sürebilir…';
+  try{await fn();$('status').textContent=''}catch(e){$('status').textContent=e.message}
+  btn.disabled=false;
+}
+$('ask').onclick=()=>{
+  const q=$('q').value.trim();if(!q){$('status').textContent='Önce sorunu yaz.';return}
+  const when=$('time').value?new Date($('time').value):new Date();
+  run($('ask'),async()=>{
+    const [lat,lng]=await place();
+    if(Math.abs(lat)>66)throw new Error('Kutup bölgelerinde ev hesabı yapılamıyor.');
+    const ch=chart(when,lat,lng);data=ch.veri;history=[];
+    $('log').innerHTML='';$('more').style.display='none';$('wheel').innerHTML=wheel(ch);
+    await send(q);$('more').style.display='block';
+  });
+};
+$('follow').onclick=()=>{const q=$('fq').value.trim();if(q)run($('follow'),async()=>{await send(q);$('fq').value=''})};
+try{$('pass').value=localStorage.getItem('p')||'';$('pass').onchange=()=>localStorage.setItem('p',$('pass').value)}catch(e){}
 </script>
 </body>
 </html>

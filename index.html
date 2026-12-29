@@ -47,10 +47,30 @@ button:hover{transform:translateY(-2px)}
 .answer details{padding:12px 0;color:var(--soft)}.answer summary{cursor:pointer;color:var(--gold)}
 .q{animation:rise .4s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#load{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#2e2860f2,#100e26fa 70%);opacity:0;visibility:hidden;transition:.6s}
+.busy #load{opacity:1;visibility:visible}.busy{overflow:hidden}
+#load svg{width:min(92vw,440px);margin:0}
+#load p{font:400 1.25rem Fraunces,serif;color:var(--gold);text-align:center;padding:0 24px;min-height:2.6em}
+.orbit{transform-origin:200px 200px;animation:spin var(--t) linear infinite}
+#aura{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#aura i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;background:radial-gradient(circle,var(--c),transparent 65%);animation:drift 18s ease-in-out infinite alternate}
+#aura svg{position:absolute;left:50%;top:50%;width:150vmin;max-width:none;margin:-75vmin;opacity:0;transition:opacity 2s;animation:spin 160s linear infinite}
+.done #aura svg{opacity:.13}
+@keyframes drift{to{transform:translate(30vw,25vh) scale(1.3)}}
+.answer h3::before{content:'✦ ';display:inline-block;animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.25;transform:scale(.6)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+#load{justify-content:flex-end;padding-bottom:12vh}
+body:not(.busy) #fx{z-index:-1}
+#info{text-align:center;color:var(--gold);margin:0}
 </style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
+<div id="aura" aria-hidden="true"><i style="--c:#7b4fc955;top:-30vmax;left:-20vmax"></i><i style="--c:#e79ab033;bottom:-35vmax;right:-25vmax;animation-delay:-9s"></i></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="load" aria-hidden="true"><p id="wait"></p></div>
 <main>
 <div id="orb" aria-hidden="true"></div>
 <header><h1>Anın Haritası</h1><p>Aklındaki soruyu yaz. Gökyüzünün şu anki haline birlikte bakalım.</p></header>
@@ -59,6 +79,7 @@ button:hover{transform:translateY(-2px)}
 <button id="ask">Sorumu sor</button>
 <p id="status" role="status"></p>
 <div id="wheel"></div>
+<p id="info" role="status"></p>
 <div id="log"></div>
 <div id="more"><textarea id="fq" aria-label="Devam sorusu" placeholder="Aynı harita üzerinden devam sorusu sor"></textarea><button id="follow">Devam et</button></div>
 </main>
@@ -144,7 +165,7 @@ function wheel(ch){
   ch.cusps.forEach((l,i)=>{const big=i%3===0;s+=line(l,90,200,big?'#e79ab0':'#45407a',big?2:1)+text(l+n(ch.cusps[(i+1)%12]-l)/2,105,i+1,'#b5add6',13)});
   let last=-99,r=175;
   [...ch.gez].sort((a,b)=>a.lon-b.lon).forEach(g=>{r=g.lon-last<9?r-25:175;last=g.lon;
-    s+=line(g.lon,193,200,'#f3eefc')+text(g.lon,r,PG[g.p]+'\uFE0E','#f3eefc',23)});
+    s+=line(g.lon,193,200,'#f3eefc')+`<g data-p="${g.p}" style="cursor:pointer">${text(g.lon,r,'●','transparent',40)}${text(g.lon,r,PG[g.p]+'\uFE0E','#f3eefc',23)}</g>`});
   return s+'</svg>';
 }
 
@@ -190,9 +211,9 @@ async function send(question){
 }
 const WAIT=['Gezegenleri yerine yerleştiriyorum…','Evlerin sınırlarını çiziyorum…','Ay’ın nereye yürüdüğüne bakıyorum…','Haritanın hikâyesini yazıyorum…'];
 async function run(btn,fn){
-  btn.disabled=true;document.body.classList.add('busy');
-  let i=0;const tick=()=>$('status').textContent=WAIT[Math.min(i++,3)];tick();const t=setInterval(tick,4000);
-  try{await fn();clearInterval(t);$('status').textContent=''}catch(e){clearInterval(t);$('status').textContent=e.message}
+  btn.disabled=true;document.body.classList.remove('done');document.body.classList.add('busy');
+  let i=0;const tick=()=>$('status').textContent=$('wait').textContent=WAIT[Math.min(i++,3)];tick();const t=setInterval(tick,4000);
+  try{await fn();clearInterval(t);document.body.classList.add('done');$('status').textContent=''}catch(e){clearInterval(t);$('status').textContent=e.message}
   btn.disabled=false;document.body.classList.remove('busy');
 }
 $('ask').onclick=()=>{
@@ -202,7 +223,7 @@ $('ask').onclick=()=>{
     const [lat,lng]=await place();
     if(Math.abs(lat)>66)throw new Error('Kutup bölgelerinde ev hesabı yapılamıyor.');
     const ch=chart(when,lat,lng);data=ch.veri;history=[];
-    $('log').innerHTML='';$('more').style.display='none';$('wheel').innerHTML=wheel(ch);
+    $('log').innerHTML='';$('info').textContent='Haritadaki gezegenlere dokun.';$('more').style.display='none';$('wheel').innerHTML=wheel(ch);
     await send(q);$('more').style.display='block';$('wheel').scrollIntoView({behavior:'smooth'});
   });
 };
@@ -221,10 +242,48 @@ $('follow').onclick=()=>{const q=$('fq').value.trim();if(q)run($('follow'),async
   function draw(t){
     if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
     x.clearRect(0,0,c.width,c.height);x.fillStyle='#fff';
+    const k=(t%4200)/900;
+    if(k<1){const n0=Math.floor(t/4200),sx=(n0*.37%1)*c.width+120,sy=(n0*.61%1)*c.height*.6,X=sx+k*260,Y=sy+k*130,gr=x.createLinearGradient(X-110,Y-55,X,Y);
+      gr.addColorStop(0,'#fff0');gr.addColorStop(1,'#fbe3ad');x.globalAlpha=1-k;x.strokeStyle=gr;x.lineWidth=2;x.beginPath();x.moveTo(X-110,Y-55);x.lineTo(X,Y);x.stroke()}
     stars.forEach(([a,b,r,f])=>{x.globalAlpha=.25+.6*Math.abs(Math.sin(t/1400+f));x.beginPath();x.arc(a*c.width,(b*c.height+t*r/400)%c.height,r,0,7);x.fill()});
     if(!still)requestAnimationFrame(draw);
   }
   draw(0);
+})();
+// Yükleme: yıldız girdabı. Sonuç: takımyıldızlar. Her yerde: yıldız tozu ve dokunulabilir gezegenler.
+(function(){
+  const c=$('fx'),x=c.getContext('2d'),has=k=>document.body.classList.contains(k),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const swirl=Array.from({length:420},(_,i)=>({r:Math.random(),a:(i%3)*2.094+Math.random()*.7,s:Math.random()*2+.4,c:['#fbe3ad','#e79ab0','#b9a8ef','#fff'][i%4]}));
+  const shapes=[[.04,.12,[[0,40],[35,22],[78,18],[96,34]]],[.68,.3,[[0,60],[20,20],[45,0],[62,18],[52,42],[98,52],[92,82],[20,20]]],[.08,.62,[[0,0],[22,18],[30,48],[52,70],[84,74],[100,52],[88,44]]],[.62,.78,[[0,30],[40,36],[80,22],[120,0],[80,22],[92,60],[80,22],[62,-14]]]];
+  let dust=[],since=0,was=false;
+  const dot=(X,Y,r,col,al)=>{x.globalAlpha=Math.max(0,Math.min(1,al));x.fillStyle=col;x.beginPath();x.arc(X,Y,Math.max(0,r),0,7);x.fill()};
+  addEventListener('pointermove',e=>{for(let i=0;i<2;i++)dust.push([e.clientX,e.clientY,Math.random()-.5,Math.random(),1])});
+  addEventListener('pointerdown',e=>{for(let i=0;i<26;i++){const a=i/26*6.283;dust.push([e.clientX,e.clientY,Math.cos(a)*2.4,Math.sin(a)*2.4,1])}});
+  function draw(t){
+    if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+    const W=c.width,H=c.height;x.clearRect(0,0,W,H);
+    if(has('busy')){
+      const R0=Math.min(W,H)*.48;
+      swirl.forEach(p=>{const r=((p.r-t/9000)%1+1)%1, a=p.a+(1-r)*5+t/1600;
+        dot(W/2+Math.cos(a)*r*R0,H*.45+Math.sin(a)*r*R0*.62,p.s*(.4+r),p.c,1.1-r*.8)});
+      x.globalAlpha=1;x.shadowBlur=45;x.shadowColor='#e9bd6a';dot(W/2,H*.45,13+3*Math.sin(t/300),'#fff3d0',1);x.shadowBlur=0;
+    }
+    if(has('done')&&!was)since=t; was=has('done');
+    if(was){
+      const q=still?99:(t-since)/350, sc=Math.min(1.3,W/360);
+      shapes.forEach(([fx,fy,pts],n)=>{const P=pts.map(([a,b])=>[fx*W+a*sc,fy*H+b*sc+Math.sin(t/2200+n)*6]);
+        x.strokeStyle='#e9bd6a';x.lineWidth=1;x.globalAlpha=.3;x.beginPath();x.moveTo(...P[0]);
+        for(let i=1;i<P.length;i++){const k=Math.min(1,q-n-i+1);if(k<=0)break;x.lineTo(P[i-1][0]+(P[i][0]-P[i-1][0])*k,P[i-1][1]+(P[i][1]-P[i-1][1])*k)}
+        x.stroke();P.forEach(([X,Y],i)=>dot(X,Y,2.6,'#fbe3ad',.35+.4*Math.abs(Math.sin(t/900+i+n))))});
+    }
+    dust=dust.filter(d=>d[4]>0).slice(-200);
+    dust.forEach(d=>{d[0]+=d[2];d[1]+=d[3];d[4]-=.022;dot(d[0],d[1],d[4]*2.6,'#fbe3ad',d[4])});
+    requestAnimationFrame(draw);
+  }
+  draw(0);
+  $('wheel').onclick=e=>{const g=e.target.closest('[data-p]');if(!g||!data)return;
+    const v=data.gezegenler.find(z=>z.p===g.dataset.p);
+    $('info').textContent=`${v.ad}: ${v.konum}, ${v.ev}. evde${v.durum.length?' ('+v.durum.join(', ')+')':''}`};
 })();
 </script>
 </body>

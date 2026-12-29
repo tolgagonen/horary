@@ -26,17 +26,36 @@ svg{width:100%;max-width:460px;display:block;margin:10px auto}
 .answer h2,.answer h3{color:var(--gold);margin:1.4em 0 .3em;font-size:1.25rem}
 .q{margin:30px 0 0;padding:10px 16px;background:var(--panel);border-radius:16px 16px 4px 16px}
 #more{display:none;margin-top:28px}#more button{margin-top:10px}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;margin:0;max-width:none}
+#orb{position:relative;width:230px;margin:0 auto 6px;filter:drop-shadow(0 0 28px #e9bd6a44)}
+#orb svg{margin:0}
+#ring{transform-origin:100px 100px;animation:spin 90s linear infinite}
+.busy #ring{animation-duration:6s}.busy #moon{animation:pulse 1.6s ease-in-out infinite;transform-origin:100px 100px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes born{from{opacity:0;transform:rotate(-120deg) scale(.6)}}
+h1{font-size:clamp(2.2rem,9vw,3.2rem)}
+textarea,input{background:#26234bcc;backdrop-filter:blur(6px);transition:border-color .2s,box-shadow .2s}
+textarea:focus,input:focus{border-color:var(--gold);box-shadow:0 0 0 4px #e9bd6a26}
+button{background:linear-gradient(120deg,#f6d999,var(--gold) 55%,var(--rose));box-shadow:0 8px 26px #e9bd6a33;transition:transform .15s}
+button:hover{transform:translateY(-2px)}
+#cityBox{display:none;margin-top:14px;animation:rise .4s}
+#wheel svg{animation:born 1.4s cubic-bezier(.2,.8,.2,1)}
+.answer section{background:#26234bd9;border:1px solid var(--line);border-radius:22px;padding:4px 20px;margin:16px 0;animation:rise .7s both}
+.answer section:first-child{border-color:var(--gold);background:linear-gradient(160deg,#3d3560,#26234b);font-size:1.12rem}
+.answer details{padding:12px 0;color:var(--soft)}.answer summary{cursor:pointer;color:var(--gold)}
+.q{animation:rise .4s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<canvas id="sky" aria-hidden="true"></canvas>
 <main>
+<div id="orb" aria-hidden="true"></div>
 <header><h1>Anın Haritası</h1><p>Aklındaki soruyu yaz. Gökyüzünün şu anki haline birlikte bakalım.</p></header>
 <textarea id="q" aria-label="Sorun" placeholder="Bu iş olacak mı? Beni arayacak mı? Anahtarım nerede?"></textarea>
-<details><summary>Yer, saat ve şifre</summary>
-<input id="city" placeholder="Şehir (boş bırakırsan konumun kullanılır)">
-<input id="time" type="datetime-local" aria-label="Soru zamanı (boşsa şu an)">
-<input id="pass" type="password" placeholder="Uygulama şifresi (varsa)">
-</details>
+<div id="cityBox"><p>Konum iznin olmadan da olur. Şu an hangi şehirdesin?</p><input id="city" placeholder="Örneğin Antalya"></div>
 <button id="ask">Sorumu sor</button>
 <p id="status" role="status"></p>
 <div id="wheel"></div>
@@ -130,40 +149,76 @@ function wheel(ch){
 }
 
 // Güvenli, basit biçimlendirme
-const md=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/^#{1,4} (.*)$/gm,'<h3>$1</h3>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\n{2,}/).map(x=>`<p>${x.replace(/\n/g,'<br>')}</p>`).join('');
+const md=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/^#{1,4} (.*)$/gm,'<h3>$1</h3>\n').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\n{2,}/).map(x=>`<p>${x.replace(/\n/g,'<br>')}</p>`).join('');
 
 let data=null,history=[];
-function place(){
+const getJSON=u=>fetch(u).then(r=>r.json());
+async function place(){
   const city=$('city').value.trim();
-  if(city) return fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name='+encodeURIComponent(city)).then(r=>r.json()).then(j=>{
-    if(!j.results)throw new Error('Şehri bulamadım. Yazımını kontrol et.');return [j.results[0].latitude,j.results[0].longitude]});
-  return new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),()=>no(new Error('Konum alınamadı. “Yer, saat ve şifre” kısmına şehrini yaz.')),{timeout:10000}));
+  if(city){
+    const j=await getJSON('https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name='+encodeURIComponent(city));
+    if(!j.results)throw new Error('Şehri bulamadım. Yazımını kontrol et.');
+    return [j.results[0].latitude,j.results[0].longitude];
+  }
+  return new Promise((ok,no)=>{
+    const fail=()=>{$('cityBox').style.display='block';$('city').focus();no(new Error('Şehrini yazıp tekrar “Sorumu sor” de.'))};
+    if(!navigator.geolocation)return fail();
+    navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),fail,{timeout:10000,maximumAge:6e5});
+  });
+}
+// Cevabı bölüm kartlarına ayır, teknik kısmı katla
+function cards(t){
+  return t.split(/^(?=#{1,4} )/m).filter(x=>x.trim()).map((x,i)=>{
+    let h=md(x.trim());
+    if(/^#+ Haritada ne/.test(x))h=`<details><summary>Haritada ne gördüm</summary>${md(x.trim().replace(/^.*\n/,''))}</details>`;
+    return `<section style="animation-delay:${i*.25}s">${h}</section>`;
+  }).join('');
 }
 async function send(question){
-  const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question,chart:data,history,password:$('pass').value})});
+  const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question,chart:data,history})});
   const j=await r.json().catch(()=>({}));
   if(!j.ok)throw new Error(j.error||'Cevap alınamadı. Biraz sonra tekrar dene.');
   history.push({q:question,a:j.text});
-  $('log').insertAdjacentHTML('beforeend',`<div class="q">${md(question)}</div><div class="answer">${md(j.text)}</div>`);
+  $('log').insertAdjacentHTML('beforeend',`<div class="q">${md(question)}</div><div class="answer">${cards(j.text)}</div>`);
 }
+const WAIT=['Gezegenleri yerine yerleştiriyorum…','Evlerin sınırlarını çiziyorum…','Ay’ın nereye yürüdüğüne bakıyorum…','Haritanın hikâyesini yazıyorum…'];
 async function run(btn,fn){
-  btn.disabled=true;$('status').textContent='Gökyüzüne bakıyorum, bir dakika kadar sürebilir…';
-  try{await fn();$('status').textContent=''}catch(e){$('status').textContent=e.message}
-  btn.disabled=false;
+  btn.disabled=true;document.body.classList.add('busy');
+  let i=0;const tick=()=>$('status').textContent=WAIT[Math.min(i++,3)];tick();const t=setInterval(tick,4000);
+  try{await fn();clearInterval(t);$('status').textContent=''}catch(e){clearInterval(t);$('status').textContent=e.message}
+  btn.disabled=false;document.body.classList.remove('busy');
 }
 $('ask').onclick=()=>{
   const q=$('q').value.trim();if(!q){$('status').textContent='Önce sorunu yaz.';return}
-  const when=$('time').value?new Date($('time').value):new Date();
+  const when=new Date();
   run($('ask'),async()=>{
     const [lat,lng]=await place();
     if(Math.abs(lat)>66)throw new Error('Kutup bölgelerinde ev hesabı yapılamıyor.');
     const ch=chart(when,lat,lng);data=ch.veri;history=[];
     $('log').innerHTML='';$('more').style.display='none';$('wheel').innerHTML=wheel(ch);
-    await send(q);$('more').style.display='block';
+    await send(q);$('more').style.display='block';$('wheel').scrollIntoView({behavior:'smooth'});
   });
 };
 $('follow').onclick=()=>{const q=$('fq').value.trim();if(q)run($('follow'),async()=>{await send(q);$('fq').value=''})};
-try{$('pass').value=localStorage.getItem('p')||'';$('pass').onchange=()=>localStorage.setItem('p',$('pass').value)}catch(e){}
+// Ortadaki Ay bugünün gerçek evresinde
+(function(){
+  const ph=A.MoonPhase(new Date()), k=Math.cos(ph*R), r=46, wax=ph<180;
+  const lit=`M100 ${100-r}A${r} ${r} 0 0 ${wax?1:0} 100 ${100+r}A${Math.abs(k)*r} ${r} 0 0 ${(k>0)===wax?0:1} 100 ${100-r}Z`;
+  let g='';for(let i=0;i<12;i++){const a=i*30*R;g+=`<text x="${100+80*Math.cos(a)}" y="${100+80*Math.sin(a)}" fill="#e9bd6a" font-size="17" text-anchor="middle" dominant-baseline="central">${GL[i]}\uFE0E</text>`}
+  $('orb').innerHTML=`<svg viewBox="0 0 200 200"><g id="ring"><circle cx="100" cy="100" r="66" fill="none" stroke="#e9bd6a66" stroke-dasharray="2 6"/><circle cx="100" cy="100" r="95" fill="none" stroke="#45407a"/>${g}</g><g id="moon"><circle cx="100" cy="100" r="${r}" fill="#34305c"/><path d="${lit}" fill="#fbf0d4"/></g></svg>`;
+})();
+// Yıldızlı gökyüzü
+(function(){
+  const c=$('sky'),x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const stars=Array.from({length:130},()=>[Math.random(),Math.random(),Math.random()*1.4+.3,Math.random()*6]);
+  function draw(t){
+    if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+    x.clearRect(0,0,c.width,c.height);x.fillStyle='#fff';
+    stars.forEach(([a,b,r,f])=>{x.globalAlpha=.25+.6*Math.abs(Math.sin(t/1400+f));x.beginPath();x.arc(a*c.width,(b*c.height+t*r/400)%c.height,r,0,7);x.fill()});
+    if(!still)requestAnimationFrame(draw);
+  }
+  draw(0);
+})();
 </script>
 </body>
 </html>

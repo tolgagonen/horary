@@ -175,7 +175,14 @@ function cards(t){
   }).join('');
 }
 async function send(question){
-  const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question,chart:data,history})});
+  const t0=Date.now();
+  let r;
+  try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question,chart:data,history})});}
+  catch(e){
+    const sn=Math.round((Date.now()-t0)/1000);
+    const acik=await fetch(API,{cache:'no-store'}).then(()=>'evet',()=>'hayır');
+    throw new Error(`Bağlantı koptu. Süre: ${sn} sn, sunucuya erişim: ${acik}, sayfa: ${location.origin}`);
+  }
   const j=await r.json().catch(()=>({}));
   if(!j.ok)throw new Error(j.error||'Cevap alınamadı. Biraz sonra tekrar dene.');
   history.push({q:question,a:j.text});
